@@ -47,6 +47,9 @@
         --sheet-side: url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261113_115504_3ab92758-5854-4a1c-85db-ff8efd929e86.png&w=1360&q=85");
         --sheet-front: url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261113_115743_54dc8c72-0be0-4858-bd0c-10ecb399c16c.png&w=1360&q=85");
         --sheet-back: url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261113_115613_7d45aea6-1bea-41ff-b878-72d7c8bcb9da.png&w=1360&q=85");
+        --custom-side: none;
+        --custom-front: none;
+        --custom-back: none;
       }
 
       @media (max-width: 820px) {
@@ -669,6 +672,10 @@
         height: calc(2.4 * var(--u));
         border-radius: 50%;
         background: #B9AE9C;
+      }
+
+      .g.is-agbada .tag {
+        top: calc(76 * var(--u));
       }
 
       .shadow {
@@ -1886,6 +1893,354 @@
         sheetReady.front = preloadSheet('front');
         sheetReady.back = preloadSheet('back');
 
+        // Four attached Agbada garments (2x2 sprite sheets: back, front, side)
+        const CUSTOM_SOURCES = {
+          back: '/assets/aistudio/image_e17c9fa9.png',
+          front: '/assets/aistudio/image_dce6b09a.png',
+          side: '/assets/aistudio/image_5c743b18.png',
+        };
+        const CUSTOM_CELL_H = 908;
+        const CUSTOM_HOOK_H = 56;
+        const CUSTOM_BODY_H = 846;
+        const CUSTOM_CELL_W = { side: 380, front: 580, back: 580 };
+        const customLoaded = { side: false, front: false, back: false };
+        const customReady = {};
+
+        function drawBrassHook(ctx, cx, hookH, withWoodBar, isSide) {
+          ctx.save();
+          if (withWoodBar) {
+            const barY = hookH + 14;
+            const halfSpan = isSide ? 22 : 58;
+            ctx.beginPath();
+            ctx.moveTo(cx - halfSpan, barY + (isSide ? 4 : 16));
+            ctx.quadraticCurveTo(cx, barY - 6, cx + halfSpan, barY + (isSide ? 4 : 16));
+            const woodGrad = ctx.createLinearGradient(0, barY - 8, 0, barY + 18);
+            woodGrad.addColorStop(0, '#593D28');
+            woodGrad.addColorStop(0.5, '#3E2818');
+            woodGrad.addColorStop(1, '#26170D');
+            ctx.strokeStyle = woodGrad;
+            ctx.lineWidth = 11;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          const brass = ctx.createLinearGradient(cx - 14, 0, cx + 14, hookH);
+          brass.addColorStop(0, '#E9DCBC');
+          brass.addColorStop(0.45, '#C2A877');
+          brass.addColorStop(1, '#7A613E');
+
+          ctx.beginPath();
+          if (isSide) {
+            ctx.moveTo(cx, 2);
+            ctx.lineTo(cx, hookH + (withWoodBar ? 16 : 12));
+          } else {
+            ctx.arc(cx, 15, 11.5, Math.PI * 1.05, Math.PI * 0.18, false);
+            ctx.quadraticCurveTo(cx + 2, 29, cx, 36);
+            ctx.lineTo(cx, hookH + (withWoodBar ? 16 : 12));
+          }
+          ctx.strokeStyle = brass;
+          ctx.lineWidth = 3.8;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 248, 228, 0.72)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function buildCustomSheet(img, view) {
+          const isSide = view === 'side';
+          const outCellW = CUSTOM_CELL_W[view];
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = outCellW * 4;
+          outCanvas.height = CUSTOM_CELL_H + 6;
+          const outCtx = outCanvas.getContext('2d');
+          if (!outCtx) return null;
+
+          const natW = img.naturalWidth || 1152;
+          const natH = img.naturalHeight || 864;
+          const insetX = Math.max(4, Math.round(natW * (10 / 1152)));
+          const insetY = Math.max(4, Math.round(natH * (10 / 864)));
+          const halfW = Math.floor(natW / 2);
+          const halfH = Math.floor(natH / 2);
+          const rangesX = [
+            [insetX, halfW - insetX],
+            [halfW + insetX, natW - insetX],
+          ];
+          const rangesY = [
+            [insetY, halfH - insetY],
+            [halfH + insetY, natH - insetY],
+          ];
+
+          const tmp = document.createElement('canvas');
+          const cw = rangesX[0][1] - rangesX[0][0];
+          const ch = rangesY[0][1] - rangesY[0][0];
+          tmp.width = cw;
+          tmp.height = ch;
+          const tctx = tmp.getContext('2d', { willReadFrequently: true });
+          if (!tctx) return null;
+
+          const total = cw * ch;
+          const bg = new Uint8Array(total);
+          const queue = new Int32Array(total);
+          const labels = new Int32Array(total);
+          const bandX0 = Math.round(cw * (175 / 556));
+          const bandX1 = Math.round(cw * (385 / 556));
+          const bandY0 = Math.round(ch * (50 / 412));
+          const bandY1 = Math.round(ch * (375 / 412));
+          const floorY = Math.round(ch * (365 / 412));
+          const sideL = Math.round(cw * (170 / 556));
+          const sideR = Math.round(cw * (390 / 556));
+          const softPale = [1, 0.55, 0.25, 0.08, 0];
+          const softDark = [1, 0.86, 0.64, 0.35, 0];
+
+          for (let idx = 0; idx < 4; idx++) {
+            const r = idx >> 1;
+            const c = idx & 1;
+            const sx = rangesX[c][0];
+            const sy = rangesY[r][0];
+            const isWhite = idx === 0;
+
+            tctx.clearRect(0, 0, cw, ch);
+            tctx.drawImage(img, sx, sy, cw, ch, 0, 0, cw, ch);
+            const imgData = tctx.getImageData(0, 0, cw, ch);
+            const d = imgData.data;
+
+            bg.fill(0);
+            let head = 0;
+            let tail = 0;
+
+            // Seed BFS around outer perimeter of the inset quadrant
+            for (let x = 0; x < cw; x++) {
+              bg[x] = 1;
+              queue[tail++] = x;
+              const bi = (ch - 1) * cw + x;
+              bg[bi] = 1;
+              queue[tail++] = bi;
+            }
+            for (let y = 1; y < ch - 1; y++) {
+              const li = y * cw;
+              bg[li] = 1;
+              queue[tail++] = li;
+              const ri = li + cw - 1;
+              bg[ri] = 1;
+              queue[tail++] = ri;
+            }
+
+            while (head < tail) {
+              const pi = queue[head++];
+              const px = pi % cw;
+              const py = (pi - px) / cw;
+              const po = pi * 4;
+              const pr = d[po];
+              const pg = d[po + 1];
+              const pb = d[po + 2];
+
+              for (let dir = 0; dir < 4; dir++) {
+                const nx = dir === 0 ? px + 1 : dir === 1 ? px - 1 : px;
+                const ny = dir === 2 ? py + 1 : dir === 3 ? py - 1 : py;
+                if (nx < 0 || nx >= cw || ny < 0 || ny >= ch) continue;
+                const ni = ny * cw + nx;
+                if (bg[ni]) continue;
+                const no = ni * 4;
+                const rr = d[no];
+                const gg = d[no + 1];
+                const bb = d[no + 2];
+                const hi = rr > gg ? (rr > bb ? rr : bb) : gg > bb ? gg : bb;
+                const lo = rr < gg ? (rr < bb ? rr : bb) : gg < bb ? gg : bb;
+                const chroma = hi - lo;
+
+                let isBg = false;
+                if (!isSide) {
+                  isBg = isWhite ? lo >= 250 && chroma <= 7 : lo >= 224 && chroma <= 18;
+                } else {
+                  const dr = rr > pr ? rr - pr : pr - rr;
+                  const dg = gg > pg ? gg - pg : pg - gg;
+                  const db = bb > pb ? bb - pb : pb - bb;
+                  const step = dr > dg ? (dr > db ? dr : db) : dg > db ? dg : db;
+                  if (isWhite) {
+                    const inBand = nx >= bandX0 && nx <= bandX1 && ny >= bandY0 && ny <= bandY1;
+                    const maxHi = inBand ? 244 : 255;
+                    const minLo = ny > floorY ? 198 : 204;
+                    const maxStep = inBand ? 4 : 8;
+                    isBg = step <= maxStep && lo >= minLo && hi <= maxHi && chroma <= 11;
+                  } else {
+                    const minLo = ny > floorY || nx < sideL || nx > sideR ? 178 : 192;
+                    isBg = step <= 11 && lo >= minLo && chroma <= 15;
+                  }
+                }
+
+                if (isBg) {
+                  bg[ni] = 1;
+                  queue[tail++] = ni;
+                }
+              }
+            }
+
+            // Keep only the single primary garment silhouette component
+            labels.fill(0);
+            let maxSize = 0;
+            let maxLabel = 0;
+            let labelId = 0;
+
+            for (let i = 0; i < total; i++) {
+              if (bg[i] || labels[i]) continue;
+              labelId++;
+              let qh = 0;
+              let qt = 0;
+              labels[i] = labelId;
+              queue[qt++] = i;
+              while (qh < qt) {
+                const ci = queue[qh++];
+                const cx = ci % cw;
+                const cy = (ci - cx) / cw;
+                if (cx + 1 < cw) {
+                  const ni = ci + 1;
+                  if (!bg[ni] && !labels[ni]) { labels[ni] = labelId; queue[qt++] = ni; }
+                }
+                if (cx > 0) {
+                  const ni = ci - 1;
+                  if (!bg[ni] && !labels[ni]) { labels[ni] = labelId; queue[qt++] = ni; }
+                }
+                if (cy + 1 < ch) {
+                  const ni = ci + cw;
+                  if (!bg[ni] && !labels[ni]) { labels[ni] = labelId; queue[qt++] = ni; }
+                }
+                if (cy > 0) {
+                  const ni = ci - cw;
+                  if (!bg[ni] && !labels[ni]) { labels[ni] = labelId; queue[qt++] = ni; }
+                }
+              }
+              if (qt > maxSize) {
+                maxSize = qt;
+                maxLabel = labelId;
+              }
+            }
+
+            let bx0 = cw;
+            let by0 = ch;
+            let bx1 = 0;
+            let by1 = 0;
+            let topSumX = 0;
+            let topCount = 0;
+
+            if (maxSize >= 500) {
+              for (let i = 0; i < total; i++) {
+                if (!bg[i] && labels[i] !== maxLabel) {
+                  bg[i] = 1;
+                }
+              }
+              for (let y = 0; y < ch; y++) {
+                const row = y * cw;
+                for (let x = 0; x < cw; x++) {
+                  const i = row + x;
+                  const o = i * 4;
+                  if (bg[i]) {
+                    d[o + 3] = 0;
+                    continue;
+                  }
+                  if (x < bx0) bx0 = x;
+                  if (x > bx1) bx1 = x;
+                  if (y < by0) by0 = y;
+                  if (y > by1) by1 = y;
+
+                  let bn = 0;
+                  if (x > 0 && bg[i - 1]) bn++;
+                  if (x + 1 < cw && bg[i + 1]) bn++;
+                  if (y > 0 && bg[i - cw]) bn++;
+                  if (y + 1 < ch && bg[i + cw]) bn++;
+                  if (bn > 0) {
+                    const rr = d[o];
+                    const gg = d[o + 1];
+                    const bb = d[o + 2];
+                    const hi = rr > gg ? (rr > bb ? rr : bb) : gg > bb ? gg : bb;
+                    const lo = rr < gg ? (rr < bb ? rr : bb) : gg < bb ? gg : bb;
+                    const table = lo >= 190 && hi - lo <= 16 ? softPale : softDark;
+                    d[o + 3] = Math.round(255 * table[bn]);
+                  }
+                }
+              }
+              const topBandEnd = Math.min(by1, by0 + 10);
+              for (let y = by0; y <= topBandEnd; y++) {
+                const row = y * cw;
+                for (let x = bx0; x <= bx1; x++) {
+                  if (!bg[row + x]) {
+                    topSumX += x;
+                    topCount++;
+                  }
+                }
+              }
+              tctx.putImageData(imgData, 0, 0);
+            } else {
+              bx0 = 0;
+              by0 = 0;
+              bx1 = cw - 1;
+              by1 = ch - 1;
+            }
+
+            const fgW = Math.max(1, bx1 - bx0 + 1);
+            const fgH = Math.max(1, by1 - by0 + 1);
+            const topX = topCount > 0 ? topSumX / topCount : (bx0 + bx1) / 2;
+            const maxSpanHalf = Math.max(topX - bx0, bx1 - topX, fgW / 2);
+            const scale = Math.min(CUSTOM_BODY_H / fgH, (outCellW / 2 - 12) / Math.max(1, maxSpanHalf));
+            const drawW = fgW * scale;
+            const drawH = fgH * scale;
+            const centerX = idx * outCellW + outCellW / 2;
+            const drawX = centerX - (topX - bx0) * scale;
+            const drawY = CUSTOM_HOOK_H;
+
+            drawBrassHook(outCtx, centerX, CUSTOM_HOOK_H, idx === 3, isSide);
+            outCtx.drawImage(tmp, bx0, by0, fgW, fgH, drawX, drawY, drawW, drawH);
+          }
+
+          return outCanvas;
+        }
+
+        function preloadCustomSheet(view) {
+          return new Promise((resolve) => {
+            const img = new Image();
+            img.decoding = 'async';
+            img.onload = () => {
+              let canvas = null;
+              try {
+                canvas = buildCustomSheet(img, view);
+              } catch (_) {
+                canvas = null;
+              }
+              if (!canvas) {
+                document.documentElement.style.setProperty('--custom-' + view, 'url("' + CUSTOM_SOURCES[view] + '")');
+                customLoaded[view] = true;
+                resolve();
+                return;
+              }
+              const applyUrl = (url) => {
+                document.documentElement.style.setProperty('--custom-' + view, 'url("' + url + '")');
+                customLoaded[view] = true;
+                resolve();
+              };
+              if (typeof canvas.toBlob === 'function') {
+                canvas.toBlob((blob) => {
+                  if (blob) applyUrl(URL.createObjectURL(blob));
+                  else applyUrl(canvas.toDataURL('image/png'));
+                }, 'image/png');
+              } else {
+                applyUrl(canvas.toDataURL('image/png'));
+              }
+            };
+            img.onerror = () => {
+              customLoaded[view] = true;
+              resolve();
+            };
+            img.src = CUSTOM_SOURCES[view];
+          });
+        }
+
+        customReady.side = preloadCustomSheet('side');
+        customReady.front = preloadCustomSheet('front');
+        customReady.back = preloadCustomSheet('back');
+
         const GARMENTS = [
           { name: 'Noir Tailored Blazer', price: 690 },
           { name: 'Ivory Belted Trench', price: 690 },
@@ -1895,9 +2250,13 @@
           { name: 'Pearl Silk Slip', price: 690 },
           { name: 'Taupe Belted Trench', price: 690 },
           { name: 'Oxblood Satin Gown', price: 690 },
+          { name: 'Ivory & Crimson Regal Agbada', price: 690 },
+          { name: 'Oxblood Velvet Agbada', price: 690 },
+          { name: 'Forest Embroidered Agbada', price: 690 },
+          { name: 'Olive Crest Agbada', price: 690 },
         ];
 
-        const ORDER = [0, 1, 2, 3, 4, 0, 5, 6, 7, 0, 4, 1, 2, 3, 5, 6, 7, 1, 4, 3];
+        const ORDER = [8, 0, 9, 1, 10, 4, 11, 2, 3, 5, 6, 7, 0, 4, 1, 2, 3, 5, 6, 7, 1, 4, 3, 0];
         const TAG_ANGLES = [-5, 4, -3, 6, -4, 3, -6, 4, -3, 5];
         const SPREAD = [0, 50, 24, 9, 0];
 
@@ -2050,15 +2409,40 @@
           }, 3000);
         }
 
-        function paintFace(el, view, k, s) {
+        function getCrop(view, k) {
+          if (k >= 8) {
+            const idx = k - 8;
+            const cellW = CUSTOM_CELL_W[view];
+            return {
+              y: 0,
+              h: CUSTOM_CELL_H,
+              hookX: idx * cellW + cellW / 2,
+              cellW,
+              sheetW: cellW * 4,
+              varName: '--custom-' + view,
+            };
+          }
           const [y, h, hookX] = CROPS[view][k];
-          el.style.width = 340 * s + 'px';
-          el.style.height = (h + 6) * s + 'px';
-          el.style.left = -170 * s + 'px';
+          return {
+            y,
+            h,
+            hookX,
+            cellW: 340,
+            sheetW: 1360,
+            varName: '--sheet-' + view,
+          };
+        }
+
+        function paintFace(el, view, k, s) {
+          const c = getCrop(view, k);
+          const halfW = c.cellW / 2;
+          el.style.width = c.cellW * s + 'px';
+          el.style.height = (c.h + 6) * s + 'px';
+          el.style.left = -halfW * s + 'px';
           el.style.top = '0px';
-          el.style.backgroundImage = 'var(--sheet-' + view + ')';
-          el.style.backgroundSize = 1360 * s + 'px auto';
-          el.style.backgroundPosition = -(hookX - 170) * s + 'px ' + -y * s + 'px';
+          el.style.backgroundImage = 'var(' + c.varName + ')';
+          el.style.backgroundSize = c.sheetW * s + 'px auto';
+          el.style.backgroundPosition = -(c.hookX - halfW) * s + 'px ' + -c.y * s + 'px';
           el.style.backgroundRepeat = 'no-repeat';
         }
 
@@ -2093,10 +2477,10 @@
           railHighlight.setAttribute('stroke-width', (1.1 * u).toFixed(2));
         }
 
-        // Build 20 garments on the rail
+        // Build garments on the rail
         const items = ORDER.map((k, i) => {
           const g = document.createElement('div');
-          g.className = 'g';
+          g.className = k >= 8 ? 'g is-agbada' : 'g';
 
           const drop = document.createElement('div');
           drop.className = 'drop';
@@ -2209,7 +2593,7 @@
             paintFace(item.sideEl, 'side', item.k, s);
             paintFace(item.frontEl, 'front', item.k, s);
 
-            const sidePxH = (CROPS.side[item.k][1] + 6) * s;
+            const sidePxH = (getCrop('side', item.k).h + 6) * s;
             item.shadowEl.style.width = shadowW + 'px';
             item.shadowEl.style.height = shadowH + 'px';
             item.shadowEl.style.top = sidePxH + 4 * u + 'px';
@@ -2288,7 +2672,7 @@
           const ox = isPhone ? 0 : Math.max(0, (vw - 1440 * u) / 2);
           root.style.setProperty('--qv-ox', ox + 'px');
 
-          maxScroll = Math.max(0, (2 * cfg.start + 19 * cfg.gap) * u - pageW);
+          maxScroll = Math.max(0, (2 * cfg.start + (ORDER.length - 1) * cfg.gap) * u - pageW);
           if (prevMax > 0 && maxScroll > 0) {
             const ratio = clamp(target / prevMax, 0, 1);
             target = ratio * maxScroll;
@@ -2327,7 +2711,7 @@
             if (pw !== pageW || ph !== pageH || needsRailRedraw) {
               pageW = pw;
               pageH = ph;
-              maxScroll = Math.max(0, (2 * cfg.start + 19 * cfg.gap) * u - pageW);
+              maxScroll = Math.max(0, (2 * cfg.start + (ORDER.length - 1) * cfg.gap) * u - pageW);
               target = clamp(target, 0, maxScroll);
               if (isReducedMotion()) cur = target;
               drawRail(pageW);
@@ -2534,8 +2918,11 @@
             const panelH = qvInfo.offsetHeight || 285 * u;
             const panelBottom = 24 * u;
             const availH = Math.max(100, vh - panelBottom - panelH - qvHookY - 12 * u);
-            const maxSheetH = Math.max(CROPS.front[k][1], CROPS.back[k][1]) + 6;
-            qvScale = Math.min(0.46 * u, availH / maxSheetH);
+            const frontCrop = getCrop('front', k);
+            const backCrop = getCrop('back', k);
+            const maxSheetH = Math.max(frontCrop.h, backCrop.h) + 6;
+            const maxSheetW = Math.max(frontCrop.cellW, backCrop.cellW);
+            qvScale = Math.min(0.46 * u, availH / maxSheetH, (vw * 0.92) / maxSheetW);
           } else {
             const ox = Math.max(0, (vw - 1440 * u) / 2);
             qvHookX = ox + 440 * u;
@@ -2565,10 +2952,13 @@
             qvImg.classList.toggle('show-back', view === 'back');
           };
 
-          if (immediate || sheetLoaded[view]) {
+          const isCustom = openIndex !== null && ORDER[openIndex] >= 8;
+          const loaded = isCustom ? customLoaded[view] : sheetLoaded[view];
+          const ready = isCustom ? customReady[view] : sheetReady[view];
+          if (immediate || loaded) {
             apply();
           } else {
-            sheetReady[view].then(apply);
+            ready.then(apply);
           }
         }
 
@@ -2632,11 +3022,10 @@
           qvName.textContent = garment.name;
           qvPrice.textContent = formatPrice(garment.price);
           qvMetaName.textContent = garment.name;
-          setSelectedSize('S');
-          setQuickViewTab('front', true);
-
           openIndex = index;
           hiddenIndex = index;
+          setSelectedSize('S');
+          setQuickViewTab('front', true);
           item.el.classList.add('qv-hidden');
           setHover(-1);
 
@@ -2651,7 +3040,7 @@
             return;
           }
 
-          const dstH = (CROPS.front[item.k][1] + 6) * qvScale;
+          const dstH = (getCrop('front', item.k).h + 6) * qvScale;
           const startScale = hasRect ? srcRect.height / dstH : (cfg.gs * u) / qvScale;
           const dx = srcHookX - qvHookX;
           const dy = srcHookY - qvHookY;
@@ -2709,8 +3098,8 @@
           body.classList.remove('qv-open');
           qvEl.classList.add('is-closing');
 
-          const activeSheetH = (CROPS[view][item.k][1] + 6) * qvScale;
-          const railSideH = (CROPS.side[item.k][1] + 6) * (cfg.gs * u);
+          const activeSheetH = (getCrop(view, item.k).h + 6) * qvScale;
+          const railSideH = (getCrop('side', item.k).h + 6) * (cfg.gs * u);
           const endScale = railSideH / activeSheetH;
           const dstX = (cfg.start + closingIdx * cfg.gap) * u - cur + item.offset;
           const dstY = railY(dstX, pageW) - 3 * u;
@@ -2903,16 +3292,17 @@
         function paintThumb(faceEl, k) {
           const tw = (isPhone ? 64 : 76) * u;
           const th = (isPhone ? 82 : 96) * u;
-          const [, h, hookX] = CROPS.front[k];
-          const cropH = h + 6;
-          const s = Math.min((tw * 0.96) / 340, (th * 0.94) / cropH);
-          faceEl.style.width = 340 * s + 'px';
+          const c = getCrop('front', k);
+          const halfW = c.cellW / 2;
+          const cropH = c.h + 6;
+          const s = Math.min((tw * 0.96) / c.cellW, (th * 0.94) / cropH);
+          faceEl.style.width = c.cellW * s + 'px';
           faceEl.style.height = cropH * s + 'px';
-          faceEl.style.left = tw / 2 - 170 * s + 'px';
+          faceEl.style.left = tw / 2 - halfW * s + 'px';
           faceEl.style.top = (th - cropH * s) / 2 + 'px';
-          faceEl.style.backgroundImage = 'var(--sheet-front)';
-          faceEl.style.backgroundSize = 1360 * s + 'px auto';
-          faceEl.style.backgroundPosition = -(hookX - 170) * s + 'px ' + -CROPS.front[k][0] * s + 'px';
+          faceEl.style.backgroundImage = 'var(' + c.varName + ')';
+          faceEl.style.backgroundSize = c.sheetW * s + 'px auto';
+          faceEl.style.backgroundPosition = -(c.hookX - halfW) * s + 'px ' + -c.y * s + 'px';
           faceEl.style.backgroundRepeat = 'no-repeat';
         }
 
@@ -3254,7 +3644,7 @@
 
         const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
         Promise.race([
-          Promise.all([fontsReady, sheetReady.side, sheetReady.front]),
+          Promise.all([fontsReady, sheetReady.side, sheetReady.front, customReady.side, customReady.front]),
           new Promise((resolve) => setTimeout(resolve, 2500)),
         ]).then(runIntro);
       })();
