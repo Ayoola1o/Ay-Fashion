@@ -1,0 +1,3263 @@
+<!doctype html>
+<html lang="en" class="is-loading">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ay Fashion — The Rail</title>
+    <meta name="description" content="A luxury fashion storefront hero featuring an interactive curved brass clothing rail, physics-driven garment sway, quick-view inspection, fly-to-bag animation, and slide-over cart drawer." />
+    <meta property="og:title" content="Ay Fashion — The Rail" />
+    <meta property="og:description" content="A luxury fashion storefront hero featuring an interactive curved brass clothing rail, physics-driven garment sway, quick-view inspection, fly-to-bag animation, and slide-over cart drawer." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://images.higgs.ai" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2") format("woff2");
+      }
+
+      @font-face {
+        font-family: "Cormorant Garamond";
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url("https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06KnTOig.woff2") format("woff2");
+      }
+
+      :root {
+        --bg: #FAF7F2;
+        --util: #EFEBE4;
+        --ink: #1A1716;
+        --muted: #746A5E;
+        --hairline: #DDD5C9;
+        --search: #EDE8DF;
+        --tag: #F6F1E7;
+        --black: #0E0D0C;
+        --u: 1px;
+        --qv-ox: 0px;
+        --rail-top: 270;
+        --rail-sag: 74;
+        --gap: 121;
+        --gs: 0.455;
+        --start: 113;
+        --sheet-side: url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261113_115504_3ab92758-5854-4a1c-85db-ff8efd929e86.png&w=1360&q=85");
+        --sheet-front: url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261113_115743_54dc8c72-0be0-4858-bd0c-10ecb399c16c.png&w=1360&q=85");
+        --sheet-back: url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261113_115613_7d45aea6-1bea-41ff-b878-72d7c8bcb9da.png&w=1360&q=85");
+      }
+
+      @media (max-width: 820px) {
+        :root {
+          --rail-top: 292;
+          --rail-sag: 30;
+          --gap: 80;
+          --gs: 0.30;
+          --start: 46;
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Inter", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 1.5px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      /* Loading guard */
+      html.is-loading .g .drop,
+      html.is-loading .g .shadow,
+      html.is-loading .hw,
+      html.is-loading .foot-left,
+      html.is-loading .progress,
+      html.is-loading .foot-right {
+        opacity: 0;
+      }
+
+      /* Page wrapper */
+      .page {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        overflow: hidden;
+        background: var(--bg);
+        transition: right 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.drawer-open .page {
+        right: calc(560 * var(--u));
+      }
+
+      /* Hero stage */
+      .stage {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        opacity: 1;
+        filter: blur(0px);
+        transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+          filter 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.qv-open .stage {
+        opacity: 0;
+        filter: blur(8px);
+        pointer-events: none;
+      }
+
+      /* Utility bar */
+      .util {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(31 * var(--u));
+        background: var(--util);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: calc(48 * var(--u));
+        z-index: 12;
+      }
+
+      .util a {
+        font-size: calc(13.5 * var(--u));
+        font-weight: 400;
+        color: #6B655D;
+        line-height: 1;
+        white-space: nowrap;
+        transition: color 0.2s ease;
+      }
+
+      .util a:hover {
+        color: var(--ink);
+      }
+
+      .util a + a::before {
+        content: "|";
+        color: #A39C92;
+        margin: 0 calc(15 * var(--u));
+        pointer-events: none;
+      }
+
+      /* Nav row */
+      .nav {
+        position: absolute;
+        top: calc(31 * var(--u));
+        left: 0;
+        right: 0;
+        height: calc(72 * var(--u));
+        z-index: 12;
+      }
+
+      .wordmark {
+        position: absolute;
+        left: calc(47 * var(--u));
+        top: calc(20 * var(--u));
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-weight: 500;
+        font-size: calc(23.6 * var(--u));
+        letter-spacing: 0.075em;
+        line-height: 1;
+        color: var(--ink);
+        white-space: nowrap;
+        text-transform: uppercase;
+      }
+
+      .nav-links {
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        transform: translateX(calc(-8 * var(--u)));
+        top: calc(25 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(42 * var(--u));
+        font-weight: 500;
+        font-size: calc(15.5 * var(--u));
+        line-height: 1;
+        color: var(--ink);
+        white-space: nowrap;
+        transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.drawer-open .nav-links {
+        left: calc(50% + 24 * var(--u));
+      }
+
+      .nav-links a {
+        position: relative;
+        white-space: nowrap;
+        transition: opacity 0.2s ease;
+      }
+
+      .nav-links a:hover {
+        opacity: 0.62;
+      }
+
+      /* Tools cluster */
+      .tools {
+        position: absolute;
+        right: calc(64 * var(--u));
+        top: calc(16 * var(--u));
+        display: flex;
+        align-items: center;
+      }
+
+      .search-wrap {
+        position: relative;
+      }
+
+      .search-pill {
+        width: calc(150 * var(--u));
+        height: calc(40 * var(--u));
+        border-radius: calc(20 * var(--u));
+        background: var(--search);
+        padding-left: calc(29 * var(--u));
+        padding-right: calc(12 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(14 * var(--u));
+        overflow: hidden;
+        cursor: text;
+        transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          padding-left 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          padding-right 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          gap 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.drawer-open .search-pill {
+        width: calc(40 * var(--u));
+        padding-left: calc(10.5 * var(--u));
+        padding-right: 0;
+        gap: 0;
+        cursor: pointer;
+      }
+
+      .search-icon {
+        width: calc(19 * var(--u));
+        height: calc(19 * var(--u));
+        flex: 0 0 auto;
+        display: block;
+      }
+
+      .search-input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+        font-family: inherit;
+        font-size: calc(15 * var(--u));
+        font-weight: 400;
+        color: var(--ink);
+        line-height: 1;
+        outline: none;
+        white-space: nowrap;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .search-input::placeholder {
+        color: #8B857C;
+        opacity: 1;
+      }
+
+      .search-input:focus-visible {
+        outline: none;
+      }
+
+      .search-pill:has(.search-input:focus-visible) {
+        outline: 1.5px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      body.drawer-open .search-input {
+        pointer-events: none;
+      }
+
+      .search-results {
+        position: absolute;
+        top: calc(48 * var(--u));
+        right: 0;
+        width: calc(256 * var(--u));
+        background: #FDFBF7;
+        border: 1px solid var(--hairline);
+        border-radius: calc(8 * var(--u));
+        box-shadow: 0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(26, 23, 22, 0.08);
+        padding: calc(6 * var(--u)) 0;
+        display: none;
+        z-index: 25;
+      }
+
+      .search-results.is-open {
+        display: block;
+      }
+
+      .search-opt {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: calc(10 * var(--u)) calc(16 * var(--u));
+        font-size: calc(13.5 * var(--u));
+        color: var(--ink);
+        text-align: left;
+        transition: background 0.15s ease;
+      }
+
+      .search-opt:hover {
+        background: #F2EDE4;
+      }
+
+      .search-opt-price {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .search-empty {
+        padding: calc(12 * var(--u)) calc(16 * var(--u));
+        font-size: calc(13 * var(--u));
+        color: var(--muted);
+      }
+
+      .icon-btn {
+        position: relative;
+        width: calc(22 * var(--u));
+        height: calc(22 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        transition: opacity 0.2s ease;
+      }
+
+      .icon-btn::after {
+        content: "";
+        position: absolute;
+        inset: calc(-9 * var(--u));
+      }
+
+      .icon-btn:hover {
+        opacity: 0.68;
+      }
+
+      .icon-btn svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .account-btn {
+        margin-left: calc(26 * var(--u));
+      }
+
+      .bag-btn {
+        margin-left: calc(32 * var(--u));
+        transform-origin: center center;
+      }
+
+      .bag-badge {
+        position: absolute;
+        left: calc(12 * var(--u));
+        top: calc(-9 * var(--u));
+        height: calc(18 * var(--u));
+        min-width: calc(18 * var(--u));
+        padding: 0 calc(4 * var(--u));
+        border-radius: 999px;
+        background: var(--black);
+        color: #FFFFFF;
+        font-size: calc(10.5 * var(--u));
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        transform-origin: center center;
+      }
+
+      /* Eyebrow & Headline */
+      .eyebrow {
+        position: absolute;
+        top: calc(144 * var(--u));
+        left: 50%;
+        translate: -50% 0;
+        display: flex;
+        align-items: center;
+        gap: calc(17 * var(--u));
+        font-size: calc(12.4 * var(--u));
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .eyebrow-a {
+        color: #5A5148;
+        letter-spacing: 0.18em;
+      }
+
+      .eyebrow-div {
+        width: calc(1 * var(--u));
+        height: calc(13 * var(--u));
+        background: #C9C0B3;
+        flex: 0 0 auto;
+      }
+
+      .eyebrow-b {
+        color: #8A7F72;
+        letter-spacing: 0.213em;
+      }
+
+      .headline {
+        position: absolute;
+        top: calc(176 * var(--u));
+        left: 50%;
+        translate: -50% 0;
+        margin: 0;
+        font-size: calc(62 * var(--u));
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .hw {
+        display: inline-block;
+        margin-right: 0.24em;
+      }
+
+      .hw-0 {
+        color: #141210;
+      }
+
+      .hw-1 {
+        color: #54493F;
+      }
+
+      .hw-2 {
+        color: #75675A;
+      }
+
+      .hw-3 {
+        margin-right: 0;
+        padding-right: 0.03em;
+        background: linear-gradient(90deg, #A6968A, #C6B8A9);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .phone-br {
+        display: none;
+      }
+
+      /* Curved gold rail */
+      .rail-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 1;
+      }
+
+      .rail-zone {
+        position: absolute;
+        top: calc(230 * var(--u));
+        right: 0;
+        bottom: calc(120 * var(--u));
+        left: 0;
+        touch-action: pan-y;
+        cursor: grab;
+        z-index: 4;
+      }
+
+      .rail-zone.is-dragging {
+        cursor: grabbing;
+      }
+
+      .rail-items {
+        position: absolute;
+        top: calc(-230 * var(--u));
+        right: 0;
+        bottom: calc(-120 * var(--u));
+        left: 0;
+        pointer-events: none;
+      }
+
+      /* Garment node hierarchy */
+      .g {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        z-index: 1;
+        will-change: transform;
+      }
+
+      .g.hov {
+        z-index: 5;
+      }
+
+      .g.qv-hidden {
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .g.qv-hidden .hit {
+        pointer-events: none;
+      }
+
+      .drop {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        pointer-events: none;
+      }
+
+      .sway {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+
+      .lift {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        transform-origin: 0 0;
+        perspective: calc(700 * var(--u));
+        transform: translateY(0) scale(1);
+        transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .g.hov .lift {
+        transform: translateY(calc(12 * var(--u))) scale(1.2);
+      }
+
+      .face {
+        position: absolute;
+        top: 0;
+        background-repeat: no-repeat;
+        pointer-events: none;
+      }
+
+      .g .face {
+        transform-origin: 50% 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+
+      .g .face.side {
+        transform: rotateY(0deg);
+        visibility: visible;
+        transition: transform 0.15s cubic-bezier(0, 0, 0.3, 1) 0.15s,
+          visibility 0s linear 0.15s;
+      }
+
+      .g .face.front {
+        transform: rotateY(90deg);
+        visibility: hidden;
+        transition: transform 0.15s cubic-bezier(0.5, 0, 1, 1) 0s,
+          visibility 0s linear 0.15s;
+      }
+
+      .g.hov .face.side {
+        transform: rotateY(-90deg);
+        visibility: hidden;
+        transition: transform 0.15s cubic-bezier(0.5, 0, 1, 1) 0s,
+          visibility 0s linear 0.15s;
+      }
+
+      .g.hov .face.front {
+        transform: rotateY(0deg);
+        visibility: visible;
+        transition: transform 0.15s cubic-bezier(0, 0, 0.3, 1) 0.15s,
+          visibility 0s linear 0.15s;
+      }
+
+      .tag {
+        position: absolute;
+        left: calc(-6 * var(--u));
+        top: calc(52 * var(--u));
+        width: calc(35 * var(--u));
+        height: calc(19 * var(--u));
+        background: var(--tag);
+        border-radius: calc(2 * var(--u));
+        box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(60, 45, 30, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-top: calc(2 * var(--u));
+        font-size: calc(9.6 * var(--u));
+        font-weight: 600;
+        line-height: 1;
+        color: #2A2420;
+        font-variant-numeric: tabular-nums;
+        transform: rotate(var(--tag-rot, 0deg));
+        transform-origin: 50% 15%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .tag::before {
+        content: "";
+        position: absolute;
+        top: calc(2.2 * var(--u));
+        left: 50%;
+        translate: -50% 0;
+        width: calc(2.4 * var(--u));
+        height: calc(2.4 * var(--u));
+        border-radius: 50%;
+        background: #B9AE9C;
+      }
+
+      .shadow {
+        position: absolute;
+        left: 0;
+        translate: -50% 0;
+        background: radial-gradient(closest-side, rgba(70, 52, 34, 0.13), transparent);
+        pointer-events: none;
+      }
+
+      .hit {
+        position: absolute;
+        top: 0;
+        pointer-events: auto;
+        cursor: pointer;
+        border-radius: calc(4 * var(--u));
+      }
+
+      .rail-zone.is-dragging .hit {
+        cursor: grabbing;
+      }
+
+      /* Footer */
+      .foot-left {
+        position: absolute;
+        left: calc(47 * var(--u));
+        bottom: calc(58 * var(--u));
+        width: calc(420 * var(--u));
+        height: calc(40 * var(--u));
+        pointer-events: none;
+        z-index: 8;
+      }
+
+      .foot-hint,
+      .foot-label {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+
+      .foot-hint {
+        display: flex;
+        align-items: center;
+        gap: calc(13 * var(--u));
+        font-size: calc(14.6 * var(--u));
+        font-weight: 400;
+        color: #776D63;
+        white-space: nowrap;
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .foot-rule {
+        width: calc(27 * var(--u));
+        height: calc(1 * var(--u));
+        min-height: 1px;
+        background: #8E857A;
+        flex: 0 0 auto;
+      }
+
+      .hint-touch {
+        display: none;
+      }
+
+      @media (hover: none) {
+        .hint-mouse {
+          display: none;
+        }
+        .hint-touch {
+          display: inline;
+        }
+      }
+
+      .foot-label {
+        display: flex;
+        flex-direction: column;
+        gap: calc(2 * var(--u));
+        font-size: calc(13 * var(--u));
+        line-height: 1.3;
+        color: var(--ink);
+        opacity: 0;
+        transform: translateY(calc(6 * var(--u)));
+      }
+
+      .foot-label-name {
+        font-weight: 600;
+      }
+
+      .foot-label-price {
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .foot-left.has-hover .foot-hint {
+        opacity: 0;
+        transform: translateY(calc(-6 * var(--u)));
+      }
+
+      .foot-left.has-hover .foot-label {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .progress {
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        bottom: calc(64 * var(--u));
+        width: calc(140 * var(--u));
+        height: calc(2 * var(--u));
+        min-height: 2px;
+        background: #DCD4C8;
+        pointer-events: none;
+        z-index: 8;
+      }
+
+      .progress-thumb {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0%;
+        width: 58%;
+        background: var(--ink);
+      }
+
+      .foot-right {
+        position: absolute;
+        right: calc(48 * var(--u));
+        bottom: calc(46 * var(--u));
+        text-align: right;
+        z-index: 8;
+      }
+
+      .foot-copy {
+        margin: 0;
+        font-size: calc(15.6 * var(--u));
+        font-weight: 600;
+        line-height: 1.24;
+        letter-spacing: -0.005em;
+        color: var(--ink);
+      }
+
+      .shop-link {
+        margin-top: calc(14 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(9 * var(--u));
+        font-size: calc(13.4 * var(--u));
+        font-weight: 500;
+        line-height: 1;
+        color: var(--ink);
+        border-bottom: 1px solid var(--ink);
+        padding-bottom: calc(5 * var(--u));
+        transition: opacity 0.2s ease;
+      }
+
+      .shop-link:hover {
+        opacity: 0.68;
+      }
+
+      .shop-link svg {
+        width: calc(15 * var(--u));
+        height: calc(10 * var(--u));
+        display: block;
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .shop-link:hover svg {
+        transform: translateX(calc(3 * var(--u)));
+      }
+
+      /* Quick-view layer */
+      .qv {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      body.qv-open .qv {
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .qv.is-closing {
+        visibility: visible;
+        pointer-events: none;
+      }
+
+      .qv-rod {
+        position: absolute;
+        top: 0;
+        width: 1.5px;
+        background: #3B3631;
+        translate: -50% 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s ease 0s;
+      }
+
+      body.qv-open .qv-rod {
+        opacity: 1;
+        transition: opacity 0.35s ease 0.45s;
+      }
+
+      .qv-img {
+        position: absolute;
+        width: 0;
+        height: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      .qv-img .face {
+        transition: opacity 0.25s ease;
+      }
+
+      .qv-img .face.qv-front {
+        opacity: 1;
+      }
+
+      .qv-img .face.qv-back {
+        opacity: 0;
+      }
+
+      .qv-img.show-back .face.qv-front {
+        opacity: 0;
+      }
+
+      .qv-img.show-back .face.qv-back {
+        opacity: 1;
+      }
+
+      .qv-close {
+        position: absolute;
+        right: calc(28 * var(--u));
+        top: calc(22 * var(--u));
+        height: calc(32 * var(--u));
+        padding: 0 calc(13 * var(--u));
+        border: 1.5px solid var(--ink);
+        background: var(--bg);
+        color: var(--ink);
+        font-size: calc(14 * var(--u));
+        font-weight: 500;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        opacity: 0;
+        transition: opacity 0.25s ease, background 0.2s ease, color 0.2s ease;
+        z-index: 5;
+      }
+
+      body.qv-open .qv-close {
+        opacity: 1;
+        transition: opacity 0.3s ease 0.18s, background 0.2s ease, color 0.2s ease;
+      }
+
+      .qv-close:hover {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .qv-info {
+        position: absolute;
+        left: calc(var(--qv-ox) + 972 * var(--u));
+        top: 50%;
+        transform: translateY(-42%);
+        width: calc(430 * var(--u));
+        z-index: 4;
+      }
+
+      .qv-stagger {
+        opacity: 0;
+        transform: translateY(calc(10 * var(--u)));
+        transition: opacity 0.18s ease 0s, transform 0.18s ease 0s;
+      }
+
+      body.qv-open .qv-stagger {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1) calc(0.28s + var(--j) * 0.045s),
+          transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) calc(0.28s + var(--j) * 0.045s);
+      }
+
+      .qv-counter {
+        font-size: calc(12 * var(--u));
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        color: #8A7F72;
+        font-variant-numeric: tabular-nums;
+        margin-bottom: calc(12 * var(--u));
+      }
+
+      .qv-name {
+        margin: 0 0 calc(8 * var(--u)) 0;
+        font-size: calc(23 * var(--u));
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        color: var(--ink);
+      }
+
+      .qv-price {
+        font-size: calc(15.5 * var(--u));
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        margin-bottom: calc(28 * var(--u));
+      }
+
+      .qv-tabs {
+        display: flex;
+        align-items: center;
+        gap: calc(32 * var(--u));
+        margin-bottom: calc(28 * var(--u));
+      }
+
+      .qv-tab {
+        font-size: calc(15 * var(--u));
+        font-weight: 500;
+        line-height: 1;
+        color: #8A7F72;
+        padding-bottom: calc(6 * var(--u));
+        border-bottom: 2px solid transparent;
+        transition: color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .qv-tab:hover {
+        color: var(--ink);
+      }
+
+      .qv-tab.is-active {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+      }
+
+      .qv-size-label {
+        font-size: calc(11 * var(--u));
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+        margin-bottom: calc(12 * var(--u));
+      }
+
+      .qv-sizes {
+        display: flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
+        margin-bottom: calc(28 * var(--u));
+      }
+
+      .size-pill {
+        width: calc(52 * var(--u));
+        height: calc(44 * var(--u));
+        border-radius: 999px;
+        border: 1.5px solid var(--hairline);
+        background: transparent;
+        color: var(--ink);
+        font-size: calc(14 * var(--u));
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      }
+
+      .size-pill:hover {
+        border-color: var(--ink);
+      }
+
+      .size-pill.is-selected {
+        background: var(--black);
+        border-color: var(--black);
+        color: #FFFFFF;
+      }
+
+      .qv-add {
+        width: 100%;
+        height: calc(58 * var(--u));
+        border-radius: 999px;
+        background: var(--black);
+        color: #FFFFFF;
+        font-size: calc(16 * var(--u));
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        margin-bottom: calc(24 * var(--u));
+        transition: background 0.2s ease, opacity 0.2s ease;
+      }
+
+      .qv-add:hover:not(:disabled) {
+        background: #23201E;
+      }
+
+      .qv-add.is-adding {
+        background: #8D8780;
+        cursor: default;
+      }
+
+      .spinner {
+        width: calc(16 * var(--u));
+        height: calc(16 * var(--u));
+        border-radius: 50%;
+        border: calc(1.8 * var(--u)) solid rgba(255, 255, 255, 0.35);
+        border-top-color: #FFFFFF;
+        animation: spin 0.7s linear infinite;
+        flex: 0 0 auto;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .qv-meta {
+        border-top: 1px solid var(--hairline);
+        padding-top: calc(16 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(12 * var(--u));
+        font-size: calc(13.5 * var(--u));
+        color: var(--ink);
+      }
+
+      .qv-meta-link {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        white-space: nowrap;
+        transition: opacity 0.2s ease;
+      }
+
+      .qv-meta-link:hover {
+        opacity: 0.65;
+      }
+
+      /* Cart drawer */
+      aside.drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: calc(560 * var(--u));
+        background: #FDFBF7;
+        border-left: 1px solid var(--hairline);
+        transform: translateX(100%);
+        transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+      }
+
+      body.drawer-open aside.drawer {
+        transform: translateX(0);
+      }
+
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: calc(28 * var(--u)) calc(32 * var(--u)) calc(22 * var(--u));
+        border-bottom: 1px solid #ECE6DC;
+        flex: 0 0 auto;
+      }
+
+      .drawer-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
+      }
+
+      .drawer-title {
+        margin: 0;
+        font-size: calc(27 * var(--u));
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: var(--ink);
+      }
+
+      .drawer-count {
+        min-width: calc(24 * var(--u));
+        height: calc(24 * var(--u));
+        padding: 0 calc(6 * var(--u));
+        border-radius: 999px;
+        background: #E9E3DA;
+        color: var(--ink);
+        font-size: calc(12.5 * var(--u));
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .drawer-close {
+        width: calc(40 * var(--u));
+        height: calc(40 * var(--u));
+        border-radius: 50%;
+        background: #EFEAE2;
+        color: var(--ink);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.18s ease;
+      }
+
+      .drawer-close:hover {
+        background: #E4DDD2;
+      }
+
+      .drawer-close svg {
+        width: calc(16 * var(--u));
+        height: calc(16 * var(--u));
+        display: block;
+      }
+
+      .drawer-list {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: calc(8 * var(--u)) calc(32 * var(--u));
+      }
+
+      .drawer-empty {
+        padding: calc(64 * var(--u)) 0;
+        text-align: center;
+        font-size: calc(15 * var(--u));
+        color: var(--muted);
+      }
+
+      .cart-row {
+        display: grid;
+        grid-template-columns: calc(76 * var(--u)) 1fr auto;
+        gap: calc(18 * var(--u));
+        padding: calc(16 * var(--u)) 0 calc(18 * var(--u));
+        border-bottom: 1px solid #ECE6DC;
+        align-items: start;
+      }
+
+      .cart-thumb {
+        position: relative;
+        width: calc(76 * var(--u));
+        height: calc(96 * var(--u));
+        overflow: hidden;
+      }
+
+      .cart-thumb .face {
+        position: absolute;
+        background-repeat: no-repeat;
+      }
+
+      .cart-name {
+        font-size: calc(17 * var(--u));
+        font-weight: 500;
+        line-height: 1.25;
+        color: var(--ink);
+        margin-bottom: calc(4 * var(--u));
+      }
+
+      .cart-detail {
+        font-size: calc(14 * var(--u));
+        font-weight: 400;
+        color: #6F665C;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cart-controls {
+        margin-top: calc(14 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(14 * var(--u));
+      }
+
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        height: calc(40 * var(--u));
+        border: 1px solid #DCD4C8;
+        border-radius: calc(4 * var(--u));
+        background: transparent;
+      }
+
+      .stepper button {
+        width: calc(36 * var(--u));
+        height: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(16 * var(--u));
+        color: var(--ink);
+        transition: background 0.15s ease, opacity 0.15s ease;
+      }
+
+      .stepper button:hover:not(:disabled) {
+        background: #F2EDE4;
+      }
+
+      .stepper button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .stepper-val {
+        min-width: calc(28 * var(--u));
+        text-align: center;
+        font-size: calc(14 * var(--u));
+        font-weight: 500;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .trash-btn {
+        width: calc(34 * var(--u));
+        height: calc(34 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        border-radius: calc(4 * var(--u));
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+
+      .trash-btn:hover {
+        color: var(--ink);
+        background: #F2EDE4;
+      }
+
+      .trash-btn svg {
+        width: calc(17 * var(--u));
+        height: calc(17 * var(--u));
+        display: block;
+      }
+
+      .cart-total {
+        font-size: calc(16 * var(--u));
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        padding-top: calc(2 * var(--u));
+        white-space: nowrap;
+      }
+
+      .drawer-foot {
+        padding: calc(22 * var(--u)) calc(32 * var(--u)) max(calc(28 * var(--u)), env(safe-area-inset-bottom));
+        border-top: 1px solid #ECE6DC;
+        background: #FDFBF7;
+        flex: 0 0 auto;
+      }
+
+      .drawer-sub-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: calc(16 * var(--u));
+      }
+
+      .drawer-sub-label {
+        font-size: calc(15 * var(--u));
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .drawer-sub-val {
+        font-size: calc(18 * var(--u));
+        font-weight: 600;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .drawer-note {
+        margin: calc(6 * var(--u)) 0 calc(18 * var(--u)) 0;
+        font-size: calc(12.5 * var(--u));
+        color: #8A7F72;
+      }
+
+      .checkout-btn {
+        width: 100%;
+        height: calc(52 * var(--u));
+        border-radius: calc(3 * var(--u));
+        background: var(--black);
+        color: #FFFFFF;
+        font-size: calc(15 * var(--u));
+        font-weight: 600;
+        transition: background 0.2s ease, opacity 0.2s ease;
+      }
+
+      .checkout-btn:hover:not(:disabled) {
+        background: #23201E;
+      }
+
+      .checkout-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      /* Quiet editorial notice */
+      .notice {
+        position: fixed;
+        left: 50%;
+        bottom: calc(24 * var(--u));
+        translate: -50% 0;
+        background: var(--black);
+        color: #FAF7F2;
+        font-size: calc(13 * var(--u));
+        font-weight: 500;
+        line-height: 1.35;
+        padding: calc(11 * var(--u)) calc(20 * var(--u));
+        border-radius: calc(3 * var(--u));
+        max-width: calc(100vw - 32px);
+        text-align: center;
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        z-index: 90;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+      }
+
+      .notice.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Phone and tablet (width <= 820px) */
+      @media (max-width: 820px) {
+        .util,
+        .nav-links,
+        .search-wrap,
+        .account-btn {
+          display: none;
+        }
+
+        .nav {
+          top: 0;
+          height: calc(70 * var(--u));
+        }
+
+        .wordmark {
+          left: calc(20 * var(--u));
+          top: calc(26 * var(--u));
+          font-size: calc(20 * var(--u));
+        }
+
+        .tools {
+          right: calc(30 * var(--u));
+          top: calc(24 * var(--u));
+        }
+
+        .bag-btn {
+          margin-left: 0;
+        }
+
+        .eyebrow {
+          top: calc(104 * var(--u));
+          font-size: calc(9.5 * var(--u));
+          gap: calc(10 * var(--u));
+        }
+
+        .eyebrow-div {
+          height: calc(10 * var(--u));
+        }
+
+        .headline {
+          top: calc(130 * var(--u));
+          font-size: calc(40 * var(--u));
+          width: calc(330 * var(--u));
+          white-space: normal;
+          text-align: center;
+          line-height: 1.08;
+        }
+
+        .hw-1 {
+          margin-right: 0;
+        }
+
+        .phone-br {
+          display: block;
+        }
+
+        .rail-zone {
+          top: calc(260 * var(--u));
+          bottom: calc(150 * var(--u));
+        }
+
+        .rail-items {
+          top: calc(-260 * var(--u));
+          bottom: calc(-150 * var(--u));
+        }
+
+        .foot-left {
+          left: calc(20 * var(--u));
+          bottom: calc(150 * var(--u));
+          width: calc(350 * var(--u));
+          height: calc(32 * var(--u));
+        }
+
+        .foot-hint {
+          font-size: calc(12 * var(--u));
+          gap: calc(10 * var(--u));
+        }
+
+        .foot-label {
+          font-size: calc(12 * var(--u));
+        }
+
+        .foot-rule {
+          width: calc(20 * var(--u));
+        }
+
+        .progress {
+          bottom: calc(128 * var(--u));
+          width: calc(110 * var(--u));
+        }
+
+        .foot-right {
+          right: calc(20 * var(--u));
+          bottom: calc(30 * var(--u));
+        }
+
+        .foot-copy {
+          font-size: calc(13 * var(--u));
+        }
+
+        .shop-link {
+          margin-top: calc(10 * var(--u));
+          font-size: calc(12 * var(--u));
+        }
+
+        .qv-close {
+          right: calc(18 * var(--u));
+          top: calc(18 * var(--u));
+          height: calc(30 * var(--u));
+          padding: 0 calc(11 * var(--u));
+          font-size: calc(13 * var(--u));
+        }
+
+        .qv-info {
+          left: 50%;
+          top: auto;
+          bottom: calc(24 * var(--u));
+          transform: translateX(-50%);
+          width: calc(350 * var(--u));
+          max-width: calc(100% - 40 * var(--u));
+          padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u));
+          background: transparent;
+          border-radius: calc(4 * var(--u));
+        }
+
+        body.qv-open .qv-info {
+          background: rgba(250, 247, 242, 0.94);
+        }
+
+        .qv-counter {
+          font-size: calc(10.5 * var(--u));
+          margin-bottom: calc(6 * var(--u));
+        }
+
+        .qv-name {
+          font-size: calc(19 * var(--u));
+          margin-bottom: calc(4 * var(--u));
+        }
+
+        .qv-price {
+          font-size: calc(14 * var(--u));
+          margin-bottom: calc(14 * var(--u));
+        }
+
+        .qv-tabs {
+          gap: calc(24 * var(--u));
+          margin-bottom: calc(14 * var(--u));
+        }
+
+        .qv-tab {
+          font-size: calc(13.5 * var(--u));
+          padding-bottom: calc(4 * var(--u));
+        }
+
+        .qv-size-label {
+          font-size: calc(10 * var(--u));
+          margin-bottom: calc(8 * var(--u));
+        }
+
+        .qv-sizes {
+          gap: calc(8 * var(--u));
+          margin-bottom: calc(16 * var(--u));
+        }
+
+        .size-pill {
+          width: calc(46 * var(--u));
+          height: calc(38 * var(--u));
+          font-size: calc(13 * var(--u));
+        }
+
+        .qv-add {
+          height: calc(46 * var(--u));
+          font-size: calc(14.5 * var(--u));
+          margin-bottom: calc(12 * var(--u));
+        }
+
+        .qv-meta {
+          padding-top: calc(10 * var(--u));
+          font-size: calc(12 * var(--u));
+        }
+
+        body.drawer-open .page {
+          right: 0;
+        }
+
+        aside.drawer {
+          width: 100%;
+          border-left: 0;
+        }
+
+        .drawer-head {
+          padding: calc(22 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u));
+        }
+
+        .drawer-title {
+          font-size: calc(23 * var(--u));
+        }
+
+        .drawer-list {
+          padding: calc(6 * var(--u)) calc(20 * var(--u));
+        }
+
+        .drawer-foot {
+          padding: calc(18 * var(--u)) calc(20 * var(--u)) max(calc(24 * var(--u)), env(safe-area-inset-bottom));
+        }
+
+        .cart-row {
+          grid-template-columns: calc(64 * var(--u)) 1fr auto;
+          gap: calc(14 * var(--u));
+        }
+
+        .cart-thumb {
+          width: calc(64 * var(--u));
+          height: calc(82 * var(--u));
+        }
+
+        .cart-name {
+          font-size: calc(15 * var(--u));
+        }
+
+        .cart-detail {
+          font-size: calc(13 * var(--u));
+        }
+
+        .cart-total {
+          font-size: calc(14.5 * var(--u));
+        }
+
+        .stepper {
+          height: calc(36 * var(--u));
+        }
+      }
+
+      /* Reduced motion */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0s !important;
+          transition-delay: 0s !important;
+          animation-duration: 0s !important;
+          animation-delay: 0s !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="page">
+      <main class="stage" id="stage">
+        <div class="util" role="navigation" aria-label="Utility navigation">
+          <a href="#ateliers" data-note="Paris · Milan · Lagos — Private salon appointments by request.">Our Ateliers</a>
+          <a href="#care" data-note="Complimentary pressing, steaming, and silk care at every atelier.">Care</a>
+          <a href="#journal" data-note="Journal — Autumn/Winter Evening & Tailoring notes.">Journal</a>
+          <a href="#sign-in" data-note="Client accounts open at checkout and private fittings.">Sign In</a>
+        </div>
+
+        <header class="nav">
+          <a href="#top" class="wordmark" id="wordmark">AY FASHION</a>
+
+          <nav class="nav-links" aria-label="Primary navigation">
+            <a href="#home" data-scroll-start="true">Home</a>
+            <a href="#atelier" data-note="Tailored to order from Italian silk and virgin wool.">Atelier</a>
+            <a href="#rail" data-scroll-start="true">The Rail</a>
+            <a href="#contact" data-note="Client services · concierge@ayfashion.com">Contact</a>
+          </nav>
+
+          <div class="tools">
+            <div class="search-wrap" id="searchWrap">
+              <div class="search-pill" id="searchPill">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="#2A2420" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="7" />
+                  <line x1="15.5" y1="15.5" x2="20.8" y2="20.8" />
+                </svg>
+                <input
+                  type="text"
+                  class="search-input"
+                  id="searchInput"
+                  placeholder="Search"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Search silhouettes"
+                />
+              </div>
+              <div class="search-results" id="searchResults" role="listbox" aria-label="Search results"></div>
+            </div>
+
+            <button
+              type="button"
+              class="icon-btn account-btn"
+              aria-label="Account"
+              data-note="Client accounts open at checkout and private fittings."
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="#1A1716" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4.5 20c1.4-3.7 4.4-5.4 7.5-5.4s6.1 1.7 7.5 5.4" />
+              </svg>
+            </button>
+
+            <button type="button" class="icon-btn bag-btn" id="bagBtn" aria-label="Shopping bag, 3 items" aria-controls="cartDrawer" aria-expanded="false">
+              <svg id="bagIcon" viewBox="0 0 24 24" fill="none" stroke="#1A1716" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5.5 8.5h13l1.2 12H4.3l1.2-12Z" />
+                <path d="M8.5 8.5V6.8a3.5 3.5 0 0 1 7 0v1.7" />
+              </svg>
+              <span class="bag-badge" id="bagBadge">3</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="eyebrow">
+          <span class="eyebrow-a">NEW COLLECTION</span>
+          <span class="eyebrow-div" aria-hidden="true"></span>
+          <span class="eyebrow-b">EVENING &amp; TAILORING</span>
+        </div>
+
+        <h1 class="headline" aria-label="Silhouettes that hang right.">
+          <span class="hw hw-0">Silhouettes</span><span class="hw hw-1">that</span><br class="phone-br" /><span class="hw hw-2">hang</span><span class="hw hw-3">right.</span>
+        </h1>
+
+        <svg class="rail-svg" id="railSvg" aria-hidden="true">
+          <defs>
+            <linearGradient id="railGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#E9DCBC" />
+              <stop offset="45%" stop-color="#C2A877" />
+              <stop offset="100%" stop-color="#7F6743" />
+            </linearGradient>
+          </defs>
+          <path id="railShadow" fill="none" stroke="rgba(80,60,35,0.12)" />
+          <path id="railTube" fill="none" stroke="url(#railGrad)" />
+          <path id="railHighlight" fill="none" stroke="rgba(255,247,226,0.85)" />
+        </svg>
+
+        <section class="rail-zone" id="railZone" aria-label="Interactive clothing rail">
+          <div class="rail-items" id="railItems"></div>
+        </section>
+
+        <div class="foot-left" id="footLeft">
+          <div class="foot-hint">
+            <span class="foot-rule" aria-hidden="true"></span>
+            <span class="hint-mouse">Hover a piece · click to look closer</span>
+            <span class="hint-touch">Tap a piece · tap again to look closer</span>
+          </div>
+          <div class="foot-label" aria-live="polite">
+            <span class="foot-label-name" id="footName"></span>
+            <span class="foot-label-price" id="footPrice">$690.00</span>
+          </div>
+        </div>
+
+        <div class="progress" aria-hidden="true">
+          <div class="progress-thumb" id="progressThumb"></div>
+        </div>
+
+        <div class="foot-right">
+          <p class="foot-copy">Cut from Italian silk and wool.<br />Tailored to order. Made to last.</p>
+          <button type="button" class="shop-link" id="shopLink">
+            <span>Shop the Collection</span>
+            <svg viewBox="0 0 15 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="0" y1="5" x2="13.5" y2="5" />
+              <polyline points="9.5 1 13.5 5 9.5 9" />
+            </svg>
+          </button>
+        </div>
+      </main>
+
+      <div class="qv" id="qv" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="qvName">
+        <div class="qv-rod" id="qvRod" aria-hidden="true"></div>
+        <div class="qv-img" id="qvImg" aria-hidden="true">
+          <div class="face qv-front" id="qvFront"></div>
+          <div class="face qv-back" id="qvBack"></div>
+        </div>
+
+        <button type="button" class="qv-close" id="qvClose" aria-label="Close quick view">
+          <span>Close</span>
+          <span aria-hidden="true">&times;</span>
+        </button>
+
+        <div class="qv-info" id="qvInfo">
+          <div class="qv-counter qv-stagger" id="qvCounter" style="--j: 0">1 / 20</div>
+          <h2 class="qv-name qv-stagger" id="qvName" style="--j: 1">Noir Tailored Blazer</h2>
+          <div class="qv-price qv-stagger" id="qvPrice" style="--j: 2">$690.00</div>
+
+          <div class="qv-tabs qv-stagger" role="tablist" aria-label="Garment angle" style="--j: 3">
+            <button type="button" class="qv-tab is-active" id="tabFront" role="tab" aria-selected="true" data-view="front">Front</button>
+            <button type="button" class="qv-tab" id="tabBack" role="tab" aria-selected="false" data-view="back">Back</button>
+          </div>
+
+          <div class="qv-size-label qv-stagger" style="--j: 4">SIZE</div>
+          <div class="qv-sizes qv-stagger" role="radiogroup" aria-label="Select size" id="qvSizes" style="--j: 5">
+            <button type="button" class="size-pill is-selected" role="radio" aria-checked="true" data-size="S">S</button>
+            <button type="button" class="size-pill" role="radio" aria-checked="false" data-size="M">M</button>
+            <button type="button" class="size-pill" role="radio" aria-checked="false" data-size="L">L</button>
+            <button type="button" class="size-pill" role="radio" aria-checked="false" data-size="XL">XL</button>
+          </div>
+
+          <button type="button" class="qv-add qv-stagger" id="qvAdd" style="--j: 6">Add to cart</button>
+
+          <div class="qv-meta qv-stagger" style="--j: 7">
+            <span id="qvMetaName">Noir Tailored Blazer</span>
+            <button type="button" class="qv-meta-link" id="qvProductLink">View product page</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="drawer" id="cartDrawer" aria-label="Shopping cart" aria-hidden="true">
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <h2 class="drawer-title">Cart</h2>
+          <span class="drawer-count" id="drawerCount">3</span>
+        </div>
+        <button type="button" class="drawer-close" id="drawerClose" aria-label="Close cart">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="3" x2="13" y2="13" />
+            <line x1="13" y1="3" x2="3" y2="13" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-list" id="drawerList"></div>
+
+      <div class="drawer-foot">
+        <div class="drawer-sub-row">
+          <span class="drawer-sub-label">Estimated total</span>
+          <span class="drawer-sub-val" id="drawerTotal">$2,070.00</span>
+        </div>
+        <p class="drawer-note">Taxes and shipping calculated at checkout.</p>
+        <button type="button" class="checkout-btn" id="checkoutBtn">Checkout</button>
+      </div>
+    </aside>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const SOURCES = {
+          side: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261113_115504_3ab92758-5854-4a1c-85db-ff8efd929e86.png',
+          front: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261113_115743_54dc8c72-0be0-4858-bd0c-10ecb399c16c.png',
+          back: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261113_115613_7d45aea6-1bea-41ff-b878-72d7c8bcb9da.png',
+        };
+
+        const proxyUrl = (src) =>
+          'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURIComponent(src) + '&w=1360&q=85';
+
+        const sheetLoaded = { side: false, front: false, back: false };
+        const sheetReady = {};
+
+        function preloadSheet(view) {
+          return new Promise((resolve) => {
+            const img = new Image();
+            let triedDirect = false;
+            img.decoding = 'async';
+
+            const finish = () => {
+              sheetLoaded[view] = true;
+              if (typeof img.decode === 'function') {
+                img.decode().catch(() => {}).finally(resolve);
+              } else {
+                resolve();
+              }
+            };
+
+            img.onload = finish;
+            img.onerror = () => {
+              if (!triedDirect) {
+                triedDirect = true;
+                document.documentElement.style.setProperty('--sheet-' + view, 'url("' + SOURCES[view] + '")');
+                img.src = SOURCES[view];
+              } else {
+                sheetLoaded[view] = true;
+                resolve();
+              }
+            };
+
+            img.src = proxyUrl(SOURCES[view]);
+          });
+        }
+
+        sheetReady.side = preloadSheet('side');
+        sheetReady.front = preloadSheet('front');
+        sheetReady.back = preloadSheet('back');
+
+        const GARMENTS = [
+          { name: 'Noir Tailored Blazer', price: 690 },
+          { name: 'Ivory Belted Trench', price: 690 },
+          { name: 'Oxblood Silk Slip', price: 690 },
+          { name: 'Taupe Wool Blazer', price: 690 },
+          { name: 'Champagne Bias Slip', price: 690 },
+          { name: 'Pearl Silk Slip', price: 690 },
+          { name: 'Taupe Belted Trench', price: 690 },
+          { name: 'Oxblood Satin Gown', price: 690 },
+        ];
+
+        const ORDER = [0, 1, 2, 3, 4, 0, 5, 6, 7, 0, 4, 1, 2, 3, 5, 6, 7, 1, 4, 3];
+        const TAG_ANGLES = [-5, 4, -3, 6, -4, 3, -6, 4, -3, 5];
+        const SPREAD = [0, 50, 24, 9, 0];
+
+        const CROPS = {
+          side: [
+            [44, 619, 185],
+            [45, 860, 514],
+            [45, 876, 834],
+            [45, 606, 1169],
+            [1024, 937, 177],
+            [1024, 936, 511],
+            [1024, 907, 825],
+            [1024, 962, 1166],
+          ],
+          front: [
+            [79, 552, 175],
+            [76, 900, 511],
+            [76, 913, 848],
+            [80, 550, 1179],
+            [1024, 936, 177],
+            [1024, 940, 513],
+            [1024, 894, 851],
+            [1024, 938, 1185],
+          ],
+          back: [
+            [76, 515, 176],
+            [60, 890, 508],
+            [60, 901, 845],
+            [76, 520, 1180],
+            [1026, 931, 175],
+            [1026, 929, 508],
+            [1024, 901, 845],
+            [1024, 934, 1184],
+          ],
+        };
+
+        const root = document.documentElement;
+        const body = document.body;
+        const pageEl = document.getElementById('page');
+        const railShadow = document.getElementById('railShadow');
+        const railTube = document.getElementById('railTube');
+        const railHighlight = document.getElementById('railHighlight');
+        const railZone = document.getElementById('railZone');
+        const railItemsEl = document.getElementById('railItems');
+        const footLeft = document.getElementById('footLeft');
+        const footName = document.getElementById('footName');
+        const footPrice = document.getElementById('footPrice');
+        const progressThumb = document.getElementById('progressThumb');
+        const progressEl = document.querySelector('.progress');
+        const footRight = document.querySelector('.foot-right');
+        const headlineWords = Array.from(document.querySelectorAll('.hw'));
+        const shopLink = document.getElementById('shopLink');
+        const wordmark = document.getElementById('wordmark');
+
+        const searchWrap = document.getElementById('searchWrap');
+        const searchPill = document.getElementById('searchPill');
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+
+        const bagBtn = document.getElementById('bagBtn');
+        const bagIcon = document.getElementById('bagIcon');
+        const bagBadge = document.getElementById('bagBadge');
+
+        const qvEl = document.getElementById('qv');
+        const qvRod = document.getElementById('qvRod');
+        const qvImg = document.getElementById('qvImg');
+        const qvFront = document.getElementById('qvFront');
+        const qvBack = document.getElementById('qvBack');
+        const qvClose = document.getElementById('qvClose');
+        const qvInfo = document.getElementById('qvInfo');
+        const qvCounter = document.getElementById('qvCounter');
+        const qvName = document.getElementById('qvName');
+        const qvPrice = document.getElementById('qvPrice');
+        const qvMetaName = document.getElementById('qvMetaName');
+        const qvProductLink = document.getElementById('qvProductLink');
+        const tabFront = document.getElementById('tabFront');
+        const tabBack = document.getElementById('tabBack');
+        const sizePills = Array.from(document.querySelectorAll('.size-pill'));
+        const qvAdd = document.getElementById('qvAdd');
+
+        const drawerEl = document.getElementById('cartDrawer');
+        const drawerCount = document.getElementById('drawerCount');
+        const drawerClose = document.getElementById('drawerClose');
+        const drawerList = document.getElementById('drawerList');
+        const drawerTotal = document.getElementById('drawerTotal');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const noticeEl = document.getElementById('notice');
+
+        const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const noHoverMQ = window.matchMedia('(hover: none)');
+        const isReducedMotion = () => reducedMotionMQ.matches;
+
+        const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+        const formatPrice = (n) =>
+          '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        let u = 1;
+        let isPhone = false;
+        let cfg = { railTop: 270, sag: 74, gap: 121, gs: 0.455, start: 113 };
+        let pageW = window.innerWidth || 1440;
+        let pageH = window.innerHeight || 900;
+        let needsRailRedraw = true;
+
+        let target = 0;
+        let cur = 0;
+        let vel = 0;
+        let maxScroll = 0;
+
+        let hoveredIndex = -1;
+        let lastPointerType = 'mouse';
+        let pointerActive = false;
+        let pointerId = null;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartTarget = 0;
+        let lastMoveX = 0;
+        let lastMoveT = 0;
+        let releaseVel = 0;
+        let suppressClickUntil = 0;
+
+        let openIndex = null;
+        let hiddenIndex = null;
+        let qvActiveView = 'front';
+        let selectedSize = 'S';
+        let qvScale = 0.9;
+        let qvHookX = 440;
+        let qvHookY = 62;
+        let qvAnim = null;
+        let qvToken = 0;
+        let qvTabToken = 0;
+        let isAdding = false;
+        let addTimer = null;
+        let drawerOpen = false;
+        let noticeTimer = null;
+        let introStarted = false;
+
+        let nextCartId = 1;
+        const cart = [
+          { id: nextCartId++, k: 3, size: 'M', qty: 1, animateIn: false }, // Taupe Wool Blazer
+          { id: nextCartId++, k: 4, size: 'S', qty: 1, animateIn: false }, // Champagne Bias Slip
+          { id: nextCartId++, k: 1, size: 'M', qty: 1, animateIn: false }, // Ivory Belted Trench
+        ];
+
+        function showNotice(text) {
+          noticeEl.textContent = text;
+          noticeEl.classList.add('is-visible');
+          clearTimeout(noticeTimer);
+          noticeTimer = setTimeout(() => {
+            noticeEl.classList.remove('is-visible');
+          }, 3000);
+        }
+
+        function paintFace(el, view, k, s) {
+          const [y, h, hookX] = CROPS[view][k];
+          el.style.width = 340 * s + 'px';
+          el.style.height = (h + 6) * s + 'px';
+          el.style.left = -170 * s + 'px';
+          el.style.top = '0px';
+          el.style.backgroundImage = 'var(--sheet-' + view + ')';
+          el.style.backgroundSize = 1360 * s + 'px auto';
+          el.style.backgroundPosition = -(hookX - 170) * s + 'px ' + -y * s + 'px';
+          el.style.backgroundRepeat = 'no-repeat';
+        }
+
+        function railY(x, width) {
+          const half = width / 2 || 1;
+          const t = (x - half) / half;
+          return (cfg.railTop + cfg.sag * (1 - t * t)) * u;
+        }
+
+        function drawRail(width) {
+          const y0 = railY(0, width);
+          const yMid = railY(width / 2, width);
+          const yc = 2 * yMid - y0;
+          const half = width / 2;
+
+          railShadow.setAttribute(
+            'd',
+            `M0 ${(y0 + 4 * u).toFixed(2)} Q ${half.toFixed(2)} ${(yc + 4 * u).toFixed(2)} ${width.toFixed(2)} ${(y0 + 4 * u).toFixed(2)}`
+          );
+          railShadow.setAttribute('stroke-width', (3 * u).toFixed(2));
+
+          railTube.setAttribute(
+            'd',
+            `M0 ${y0.toFixed(2)} Q ${half.toFixed(2)} ${yc.toFixed(2)} ${width.toFixed(2)} ${y0.toFixed(2)}`
+          );
+          railTube.setAttribute('stroke-width', (5.2 * u).toFixed(2));
+
+          railHighlight.setAttribute(
+            'd',
+            `M0 ${(y0 - 1.3 * u).toFixed(2)} Q ${half.toFixed(2)} ${(yc - 1.3 * u).toFixed(2)} ${width.toFixed(2)} ${(y0 - 1.3 * u).toFixed(2)}`
+          );
+          railHighlight.setAttribute('stroke-width', (1.1 * u).toFixed(2));
+        }
+
+        // Build 20 garments on the rail
+        const items = ORDER.map((k, i) => {
+          const g = document.createElement('div');
+          g.className = 'g';
+
+          const drop = document.createElement('div');
+          drop.className = 'drop';
+
+          const sway = document.createElement('div');
+          sway.className = 'sway';
+
+          const lift = document.createElement('div');
+          lift.className = 'lift';
+
+          const sideEl = document.createElement('div');
+          sideEl.className = 'face side';
+
+          const frontEl = document.createElement('div');
+          frontEl.className = 'face front';
+
+          const tagEl = document.createElement('div');
+          tagEl.className = 'tag';
+          tagEl.textContent = '$690';
+          tagEl.style.setProperty('--tag-rot', TAG_ANGLES[i % TAG_ANGLES.length] + 'deg');
+
+          lift.append(sideEl, frontEl, tagEl);
+          sway.appendChild(lift);
+          drop.appendChild(sway);
+
+          const shadowEl = document.createElement('div');
+          shadowEl.className = 'shadow';
+          shadowEl.setAttribute('aria-hidden', 'true');
+
+          const hitEl = document.createElement('button');
+          hitEl.type = 'button';
+          hitEl.className = 'hit';
+          hitEl.setAttribute('aria-label', `${GARMENTS[k].name}, $690`);
+
+          hitEl.addEventListener('pointerenter', (e) => {
+            if (e.pointerType !== 'mouse' || isDragging || isAdding || openIndex !== null) return;
+            setHover(i);
+          });
+
+          hitEl.addEventListener('pointerleave', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            if (hoveredIndex === i) setHover(-1);
+          });
+
+          hitEl.addEventListener('focus', () => {
+            if (openIndex !== null || isAdding) return;
+            setHover(i);
+            const itemCenter = (cfg.start + i * cfg.gap) * u;
+            const margin = cfg.gap * u;
+            if (itemCenter - target < margin) {
+              target = clamp(itemCenter - margin, 0, maxScroll);
+            } else if (itemCenter - target > pageW - margin) {
+              target = clamp(itemCenter - (pageW - margin), 0, maxScroll);
+            }
+          });
+
+          hitEl.addEventListener('blur', () => {
+            if (hoveredIndex === i && !noHoverMQ.matches) setHover(-1);
+          });
+
+          hitEl.addEventListener('click', (e) => {
+            if (performance.now() < suppressClickUntil || isAdding) {
+              e.preventDefault();
+              return;
+            }
+            const touchFlow = lastPointerType === 'touch' || (e.detail > 0 && noHoverMQ.matches);
+            if (touchFlow) {
+              if (hoveredIndex !== i) {
+                setHover(i);
+                return;
+              }
+              openQuickView(i, true);
+              return;
+            }
+            const wasHovered = hoveredIndex === i;
+            openQuickView(i, wasHovered);
+          });
+
+          g.append(drop, shadowEl, hitEl);
+          railItemsEl.appendChild(g);
+
+          return {
+            i,
+            k,
+            el: g,
+            dropEl: drop,
+            swayEl: sway,
+            liftEl: lift,
+            sideEl,
+            frontEl,
+            shadowEl,
+            hitEl,
+            x: 0,
+            y: 0,
+            offset: 0,
+            a: 0,
+            av: 0,
+            lastTransform: '',
+            lastSway: '',
+          };
+        });
+
+        function sizeGarments() {
+          const s = cfg.gs * u;
+          const shadowW = 110 * (cfg.gs / 0.48) * u;
+          const shadowH = 16 * u;
+          const hitW = cfg.gap * u;
+
+          for (const item of items) {
+            paintFace(item.sideEl, 'side', item.k, s);
+            paintFace(item.frontEl, 'front', item.k, s);
+
+            const sidePxH = (CROPS.side[item.k][1] + 6) * s;
+            item.shadowEl.style.width = shadowW + 'px';
+            item.shadowEl.style.height = shadowH + 'px';
+            item.shadowEl.style.top = sidePxH + 4 * u + 'px';
+
+            item.hitEl.style.width = hitW + 'px';
+            item.hitEl.style.left = -hitW / 2 + 'px';
+            item.hitEl.style.height = sidePxH + 'px';
+          }
+        }
+
+        function setHover(index) {
+          if (hoveredIndex === index) return;
+          if (hoveredIndex >= 0 && items[hoveredIndex]) {
+            items[hoveredIndex].el.classList.remove('hov');
+          }
+          hoveredIndex = index;
+          if (hoveredIndex >= 0 && items[hoveredIndex]) {
+            const item = items[hoveredIndex];
+            item.el.classList.add('hov');
+            footName.textContent = GARMENTS[item.k].name;
+            footPrice.textContent = formatPrice(GARMENTS[item.k].price);
+            footLeft.classList.add('has-hover');
+          } else {
+            footLeft.classList.remove('has-hover');
+          }
+        }
+
+        function updatePositions(width) {
+          const ratio = (cfg.gs / 0.48) * u;
+          const reduced = isReducedMotion();
+
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            let targetOffset = 0;
+            if (hoveredIndex >= 0 && hoveredIndex !== i) {
+              const d = i - hoveredIndex;
+              targetOffset = Math.sign(d) * SPREAD[Math.min(Math.abs(d), 4)] * ratio;
+            }
+            if (reduced) {
+              item.offset = targetOffset;
+            } else {
+              item.offset += (targetOffset - item.offset) * 0.16;
+              if (Math.abs(targetOffset - item.offset) < 0.01) item.offset = targetOffset;
+            }
+
+            item.x = (cfg.start + i * cfg.gap) * u - cur + item.offset;
+            item.y = railY(item.x, width) - 3 * u;
+
+            const tf = `translate3d(${item.x.toFixed(2)}px, ${item.y.toFixed(2)}px, 0)`;
+            if (tf !== item.lastTransform) {
+              item.el.style.transform = tf;
+              item.lastTransform = tf;
+            }
+          }
+        }
+
+        function computeLayout() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          if (vw === 0 || vh === 0) return;
+
+          isPhone = vw <= 820;
+          u = isPhone ? Math.min(vw / 390, vh / 780) : Math.min(vw / 1440, vh / 900);
+          root.style.setProperty('--u', u + 'px');
+
+          const styles = getComputedStyle(root);
+          cfg.railTop = parseFloat(styles.getPropertyValue('--rail-top')) || (isPhone ? 292 : 270);
+          cfg.sag = parseFloat(styles.getPropertyValue('--rail-sag')) || (isPhone ? 30 : 74);
+          cfg.gap = parseFloat(styles.getPropertyValue('--gap')) || (isPhone ? 80 : 121);
+          cfg.gs = parseFloat(styles.getPropertyValue('--gs')) || (isPhone ? 0.30 : 0.455);
+          cfg.start = parseFloat(styles.getPropertyValue('--start')) || (isPhone ? 46 : 113);
+
+          const prevMax = maxScroll;
+          pageW = pageEl.clientWidth || vw;
+          pageH = pageEl.clientHeight || vh;
+          const ox = isPhone ? 0 : Math.max(0, (vw - 1440 * u) / 2);
+          root.style.setProperty('--qv-ox', ox + 'px');
+
+          maxScroll = Math.max(0, (2 * cfg.start + 19 * cfg.gap) * u - pageW);
+          if (prevMax > 0 && maxScroll > 0) {
+            const ratio = clamp(target / prevMax, 0, 1);
+            target = ratio * maxScroll;
+            cur = clamp(cur / prevMax, 0, 1) * maxScroll;
+          } else {
+            target = clamp(target, 0, maxScroll);
+            cur = clamp(cur, 0, maxScroll);
+          }
+
+          sizeGarments();
+          drawRail(pageW);
+          updatePositions(pageW);
+          updateProgress();
+          repaintDrawerThumbs();
+
+          if (openIndex !== null) {
+            layoutQuickViewImage(ORDER[openIndex]);
+          }
+          needsRailRedraw = false;
+        }
+
+        function updateProgress() {
+          const progress = maxScroll > 0 ? clamp(cur / maxScroll, 0, 1) : 0;
+          progressThumb.style.left = progress * 42 + '%';
+        }
+
+        // Single requestAnimationFrame loop
+        let lastFrameTime = performance.now();
+        function tick(now) {
+          const dt = Math.min(3, Math.max(0.01, (now - lastFrameTime) / 16.667));
+          lastFrameTime = now;
+
+          const pw = pageEl.clientWidth;
+          const ph = pageEl.clientHeight;
+          if (pw > 0 && ph > 0) {
+            if (pw !== pageW || ph !== pageH || needsRailRedraw) {
+              pageW = pw;
+              pageH = ph;
+              maxScroll = Math.max(0, (2 * cfg.start + 19 * cfg.gap) * u - pageW);
+              target = clamp(target, 0, maxScroll);
+              if (isReducedMotion()) cur = target;
+              drawRail(pageW);
+              needsRailRedraw = false;
+            }
+
+            const prevCur = cur;
+            if (isReducedMotion()) {
+              cur = target;
+              vel = 0;
+            } else {
+              const alpha = 1 - Math.pow(1 - 0.085, dt);
+              cur += (target - cur) * alpha;
+              if (Math.abs(target - cur) < 0.02) cur = target;
+              vel = (cur - prevCur) / dt;
+            }
+
+            updatePositions(pageW);
+            updateProgress();
+
+            const reduced = isReducedMotion();
+            const targetAngle = reduced ? 0 : clamp(-vel * 0.22, -7, 7);
+            const damp = Math.pow(0.88, dt);
+
+            for (const item of items) {
+              if (reduced) {
+                item.a = 0;
+                item.av = 0;
+              } else {
+                item.av += (targetAngle - item.a) * 0.05 * dt;
+                item.av *= damp;
+                item.a += item.av * dt;
+                if (Math.abs(item.a) < 0.004 && Math.abs(item.av) < 0.004 && targetAngle === 0) {
+                  item.a = 0;
+                  item.av = 0;
+                }
+              }
+              const sTf = item.a === 0 ? 'rotate(0deg)' : `rotate(${item.a.toFixed(3)}deg)`;
+              if (sTf !== item.lastSway) {
+                item.swayEl.style.transform = sTf;
+                item.lastSway = sTf;
+              }
+            }
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        // Load sequence
+        function runIntro() {
+          if (introStarted) return;
+          introStarted = true;
+          root.classList.remove('is-loading');
+
+          if (isReducedMotion()) return;
+
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            item.dropEl.animate(
+              [
+                { transform: `translateY(${-42 * u}px)`, opacity: 0, filter: 'blur(6px)' },
+                { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+              ],
+              {
+                duration: 620,
+                delay: i * 70,
+                easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+                fill: 'backwards',
+              }
+            );
+            item.shadowEl.animate(
+              [{ opacity: 0 }, { opacity: 1 }],
+              {
+                duration: 620,
+                delay: i * 70,
+                easing: 'ease-out',
+                fill: 'backwards',
+              }
+            );
+            setTimeout(() => {
+              if (!isReducedMotion()) {
+                item.av += i % 2 === 0 ? 1.6 : -1.6;
+              }
+            }, i * 70 + 420);
+          }
+
+          headlineWords.forEach((word, j) => {
+            word.animate(
+              [
+                { filter: 'blur(12px)', opacity: 0, transform: `translateY(${6 * u}px)` },
+                { filter: 'blur(0px)', opacity: 1, transform: 'translateY(0px)' },
+              ],
+              {
+                duration: 820,
+                delay: 60 + j * 110,
+                easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)',
+                fill: 'backwards',
+              }
+            );
+          });
+
+          const footerEls = [
+            [footLeft, 600],
+            [progressEl, 680],
+            [footRight, 760],
+          ];
+          for (const [el, delay] of footerEls) {
+            el.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 420,
+              delay,
+              easing: 'ease-out',
+              fill: 'backwards',
+            });
+          }
+        }
+
+        // Wheel scroll anywhere while quick-view is closed
+        window.addEventListener(
+          'wheel',
+          (e) => {
+            if (openIndex !== null) return;
+            if (e.target && e.target.closest && e.target.closest('.drawer, .search-results')) return;
+            e.preventDefault();
+            const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            target = clamp(target + dominant * 0.9, 0, maxScroll);
+          },
+          { passive: false }
+        );
+
+        // Pointer drag on rail zone
+        railZone.addEventListener('pointerdown', (e) => {
+          lastPointerType = e.pointerType || 'mouse';
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (openIndex !== null) return;
+          pointerActive = true;
+          pointerId = e.pointerId;
+          isDragging = false;
+          dragStartX = e.clientX;
+          dragStartTarget = target;
+          lastMoveX = e.clientX;
+          lastMoveT = performance.now();
+          releaseVel = 0;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!pointerActive || e.pointerId !== pointerId) return;
+          const dx = e.clientX - dragStartX;
+          if (!isDragging && Math.abs(dx) > 6) {
+            isDragging = true;
+            railZone.classList.add('is-dragging');
+            setHover(-1);
+            try {
+              railZone.setPointerCapture(pointerId);
+            } catch (_) {}
+          }
+          if (isDragging) {
+            target = clamp(dragStartTarget - dx * 1.15, 0, maxScroll);
+            const now = performance.now();
+            const dt = now - lastMoveT;
+            if (dt > 0) {
+              const inst = (e.clientX - lastMoveX) / dt;
+              releaseVel = dt < 80 ? releaseVel * 0.4 + inst * 0.6 : inst;
+              lastMoveX = e.clientX;
+              lastMoveT = now;
+            }
+          }
+        });
+
+        function endDrag(e) {
+          if (!pointerActive || e.pointerId !== pointerId) return;
+          if (isDragging) {
+            const idle = performance.now() - lastMoveT;
+            const v = idle > 80 ? 0 : releaseVel;
+            target = clamp(target - v * 260, 0, maxScroll);
+            suppressClickUntil = performance.now() + 280;
+            railZone.classList.remove('is-dragging');
+            try {
+              if (railZone.hasPointerCapture(pointerId)) {
+                railZone.releasePointerCapture(pointerId);
+              }
+            } catch (_) {}
+          } else if (
+            lastPointerType === 'touch' &&
+            hoveredIndex >= 0 &&
+            !(e.target && e.target.closest && e.target.closest('.hit'))
+          ) {
+            setHover(-1);
+          }
+          pointerActive = false;
+          pointerId = null;
+          isDragging = false;
+        }
+
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        // Quick-view helpers
+        function layoutQuickViewImage(k) {
+          const vw = window.innerWidth || 1440;
+          const vh = window.innerHeight || 900;
+          if (isPhone) {
+            qvHookX = vw / 2;
+            qvHookY = 64 * u;
+            const panelH = qvInfo.offsetHeight || 285 * u;
+            const panelBottom = 24 * u;
+            const availH = Math.max(100, vh - panelBottom - panelH - qvHookY - 12 * u);
+            const maxSheetH = Math.max(CROPS.front[k][1], CROPS.back[k][1]) + 6;
+            qvScale = Math.min(0.46 * u, availH / maxSheetH);
+          } else {
+            const ox = Math.max(0, (vw - 1440 * u) / 2);
+            qvHookX = ox + 440 * u;
+            qvHookY = 62 * u;
+            qvScale = 0.9 * u;
+          }
+
+          qvImg.style.left = qvHookX + 'px';
+          qvImg.style.top = qvHookY + 'px';
+          paintFace(qvFront, 'front', k, qvScale);
+          paintFace(qvBack, 'back', k, qvScale);
+
+          qvRod.style.left = qvHookX + 'px';
+          qvRod.style.height = qvHookY + 2 + 'px';
+        }
+
+        function setQuickViewTab(view, immediate) {
+          const tabToken = ++qvTabToken;
+          tabFront.classList.toggle('is-active', view === 'front');
+          tabFront.setAttribute('aria-selected', String(view === 'front'));
+          tabBack.classList.toggle('is-active', view === 'back');
+          tabBack.setAttribute('aria-selected', String(view === 'back'));
+
+          const apply = () => {
+            if (tabToken !== qvTabToken) return;
+            qvActiveView = view;
+            qvImg.classList.toggle('show-back', view === 'back');
+          };
+
+          if (immediate || sheetLoaded[view]) {
+            apply();
+          } else {
+            sheetReady[view].then(apply);
+          }
+        }
+
+        function setSelectedSize(size) {
+          selectedSize = size;
+          for (const pill of sizePills) {
+            const active = pill.dataset.size === size;
+            pill.classList.toggle('is-selected', active);
+            pill.setAttribute('aria-checked', String(active));
+          }
+        }
+
+        function resetAddButton() {
+          clearTimeout(addTimer);
+          addTimer = null;
+          qvAdd.disabled = false;
+          qvAdd.classList.remove('is-adding');
+          qvAdd.textContent = 'Add to cart';
+        }
+
+        function cancelQvAnim() {
+          if (qvAnim) {
+            try {
+              qvAnim.cancel();
+            } catch (_) {}
+            qvAnim = null;
+          }
+        }
+
+        function restoreHiddenItem() {
+          if (hiddenIndex !== null && items[hiddenIndex]) {
+            items[hiddenIndex].el.classList.remove('qv-hidden');
+          }
+          hiddenIndex = null;
+        }
+
+        function openQuickView(index, wasHovered) {
+          if (drawerOpen) closeDrawer();
+          closeSearch();
+          clearTimeout(addTimer);
+          addTimer = null;
+          isAdding = false;
+          resetAddButton();
+
+          const token = ++qvToken;
+          cancelQvAnim();
+          restoreHiddenItem();
+          qvEl.classList.remove('is-closing');
+
+          const item = items[index];
+          const garment = GARMENTS[item.k];
+
+          // Capture starting geometry from the rail before hiding
+          const srcFace = wasHovered ? item.frontEl : item.sideEl;
+          const srcRect = srcFace.getBoundingClientRect();
+          const hasRect = srcRect.height > 8;
+          const srcHookX = hasRect ? srcRect.left + srcRect.width / 2 : item.x;
+          const srcHookY = hasRect ? srcRect.top : item.y;
+
+          qvCounter.textContent = `${index + 1} / ${items.length}`;
+          qvName.textContent = garment.name;
+          qvPrice.textContent = formatPrice(garment.price);
+          qvMetaName.textContent = garment.name;
+          setSelectedSize('S');
+          setQuickViewTab('front', true);
+
+          openIndex = index;
+          hiddenIndex = index;
+          item.el.classList.add('qv-hidden');
+          setHover(-1);
+
+          layoutQuickViewImage(item.k);
+          qvImg.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+          qvImg.style.opacity = '1';
+
+          body.classList.add('qv-open');
+          qvEl.setAttribute('aria-hidden', 'false');
+
+          if (isReducedMotion()) {
+            return;
+          }
+
+          const dstH = (CROPS.front[item.k][1] + 6) * qvScale;
+          const startScale = hasRect ? srcRect.height / dstH : (cfg.gs * u) / qvScale;
+          const dx = srcHookX - qvHookX;
+          const dy = srcHookY - qvHookY;
+
+          qvAnim = qvImg.animate(
+            [
+              { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${startScale})`, opacity: 0.6 },
+              { transform: 'translate3d(0px, 0px, 0) scale(1)', opacity: 1 },
+            ],
+            {
+              duration: 700,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'both',
+            }
+          );
+
+          qvAnim.onfinish = () => {
+            if (token !== qvToken) return;
+            qvImg.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+            qvImg.style.opacity = '1';
+            cancelQvAnim();
+          };
+        }
+
+        function closeQuickView() {
+          if (openIndex === null) return;
+          const closingIdx = openIndex;
+          const item = items[closingIdx];
+          const view = qvActiveView;
+          const token = ++qvToken;
+
+          clearTimeout(addTimer);
+          addTimer = null;
+          isAdding = false;
+          resetAddButton();
+
+          openIndex = null;
+          qvEl.setAttribute('aria-hidden', 'true');
+
+          if (isReducedMotion()) {
+            cancelQvAnim();
+            body.classList.remove('qv-open');
+            qvEl.classList.remove('is-closing');
+            restoreHiddenItem();
+            qvImg.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+            qvImg.style.opacity = '1';
+            return;
+          }
+
+          const currentStyle = getComputedStyle(qvImg);
+          const fromTransform = currentStyle.transform === 'none' ? 'translate3d(0px, 0px, 0) scale(1)' : currentStyle.transform;
+          const fromOpacity = parseFloat(currentStyle.opacity);
+          cancelQvAnim();
+
+          body.classList.remove('qv-open');
+          qvEl.classList.add('is-closing');
+
+          const activeSheetH = (CROPS[view][item.k][1] + 6) * qvScale;
+          const railSideH = (CROPS.side[item.k][1] + 6) * (cfg.gs * u);
+          const endScale = railSideH / activeSheetH;
+          const dstX = (cfg.start + closingIdx * cfg.gap) * u - cur + item.offset;
+          const dstY = railY(dstX, pageW) - 3 * u;
+          const dx = dstX - qvHookX;
+          const dy = dstY - qvHookY;
+
+          qvAnim = qvImg.animate(
+            [
+              { transform: fromTransform, opacity: Number.isFinite(fromOpacity) ? fromOpacity : 1 },
+              { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${endScale})`, opacity: 0 },
+            ],
+            {
+              duration: 520,
+              easing: 'cubic-bezier(0.55, 0, 0.2, 1)',
+              fill: 'both',
+            }
+          );
+
+          qvAnim.onfinish = () => {
+            if (token !== qvToken) return;
+            cancelQvAnim();
+            qvEl.classList.remove('is-closing');
+            restoreHiddenItem();
+            qvImg.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+            qvImg.style.opacity = '1';
+          };
+        }
+
+        function handleAddToCart() {
+          if (openIndex === null || isAdding) return;
+          const addedIdx = openIndex;
+          const addedK = ORDER[addedIdx];
+          const addedSize = selectedSize;
+
+          if (isReducedMotion()) {
+            qvToken++;
+            cancelQvAnim();
+            openIndex = null;
+            body.classList.remove('qv-open');
+            qvEl.classList.remove('is-closing');
+            qvEl.setAttribute('aria-hidden', 'true');
+            restoreHiddenItem();
+            cart.unshift({ id: nextCartId++, k: addedK, size: addedSize, qty: 1, animateIn: false });
+            renderCart();
+            return;
+          }
+
+          isAdding = true;
+          qvAdd.disabled = true;
+          qvAdd.classList.add('is-adding');
+          qvAdd.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Adding\u2026</span>';
+
+          addTimer = setTimeout(() => {
+            addTimer = null;
+            if (openIndex !== addedIdx) {
+              isAdding = false;
+              resetAddButton();
+              return;
+            }
+
+            // Finish any residual open transition so rect matches exact display face
+            if (qvAnim) {
+              qvImg.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+              qvImg.style.opacity = '1';
+              cancelQvAnim();
+            }
+
+            const activeFace = qvActiveView === 'back' ? qvBack : qvFront;
+            const rect = activeFace.getBoundingClientRect();
+
+            const clone = document.createElement('div');
+            clone.style.position = 'fixed';
+            clone.style.left = rect.left + 'px';
+            clone.style.top = rect.top + 'px';
+            clone.style.width = rect.width + 'px';
+            clone.style.height = rect.height + 'px';
+            clone.style.backgroundImage = activeFace.style.backgroundImage;
+            clone.style.backgroundSize = activeFace.style.backgroundSize;
+            clone.style.backgroundPosition = activeFace.style.backgroundPosition;
+            clone.style.backgroundRepeat = 'no-repeat';
+            clone.style.transformOrigin = '50% 42%';
+            clone.style.pointerEvents = 'none';
+            clone.style.zIndex = '100';
+            clone.style.willChange = 'transform, opacity';
+            document.body.appendChild(clone);
+
+            // Close quick-view without return flight
+            qvToken++;
+            openIndex = null;
+            body.classList.remove('qv-open');
+            qvEl.classList.remove('is-closing');
+            qvEl.setAttribute('aria-hidden', 'true');
+            restoreHiddenItem();
+            resetAddButton();
+
+            // Re-drop the rail garment with a gentle swing nudge
+            const railItem = items[addedIdx];
+            if (railItem) {
+              railItem.dropEl.animate(
+                [
+                  { transform: `translateY(${-24 * u}px)`, opacity: 0 },
+                  { transform: 'translateY(0px)', opacity: 1 },
+                ],
+                {
+                  duration: 520,
+                  delay: 260,
+                  easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+                  fill: 'backwards',
+                }
+              );
+              setTimeout(() => {
+                if (!isReducedMotion()) {
+                  railItem.av += 1.4;
+                }
+              }, 260);
+            }
+
+            // Fly clone in an arc into the center of the bag icon
+            const bagRect = bagIcon.getBoundingClientRect();
+            const originX = rect.left + rect.width * 0.5;
+            const originY = rect.top + rect.height * 0.42;
+            const targetX = bagRect.left + bagRect.width * 0.5;
+            const targetY = bagRect.top + bagRect.height * 0.5;
+            const dx = targetX - originX;
+            const dy = targetY - originY;
+            const endScale = Math.max(0.04, (bagRect.height * 1.6) / Math.max(1, rect.height));
+            const midScale = (1 + endScale) * 0.42;
+
+            const flyAnim = clone.animate(
+              [
+                { transform: 'translate3d(0px, 0px, 0) scale(1)', opacity: 1, offset: 0 },
+                {
+                  transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 90 * u}px, 0) scale(${midScale})`,
+                  opacity: 0.96,
+                  offset: 0.45,
+                },
+                {
+                  transform: `translate3d(${dx}px, ${dy}px, 0) scale(${endScale})`,
+                  opacity: 0.35,
+                  offset: 1,
+                },
+              ],
+              {
+                duration: 820,
+                easing: 'cubic-bezier(0.55, 0.05, 0.35, 1)',
+                fill: 'forwards',
+              }
+            );
+
+            const onLand = () => {
+              clone.remove();
+              isAdding = false;
+              cart.unshift({ id: nextCartId++, k: addedK, size: addedSize, qty: 1, animateIn: true });
+              renderCart();
+
+              if (!isReducedMotion()) {
+                bagBadge.animate(
+                  [
+                    { transform: 'scale(1)' },
+                    { transform: 'scale(1.45)' },
+                    { transform: 'scale(1)' },
+                  ],
+                  {
+                    duration: 500,
+                    easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)',
+                  }
+                );
+
+                bagBtn.animate(
+                  [
+                    { transform: 'scale(1) rotate(0deg)', offset: 0 },
+                    { transform: 'scale(1.22) rotate(-6deg)', offset: 0.38 },
+                    { transform: 'scale(0.94) rotate(0deg)', offset: 0.72 },
+                    { transform: 'scale(1) rotate(0deg)', offset: 1 },
+                  ],
+                  {
+                    duration: 520,
+                    easing: 'ease-out',
+                  }
+                );
+              }
+            };
+
+            flyAnim.onfinish = onLand;
+            flyAnim.oncancel = onLand;
+          }, 1000);
+        }
+
+        // Cart drawer
+        function paintThumb(faceEl, k) {
+          const tw = (isPhone ? 64 : 76) * u;
+          const th = (isPhone ? 82 : 96) * u;
+          const [, h, hookX] = CROPS.front[k];
+          const cropH = h + 6;
+          const s = Math.min((tw * 0.96) / 340, (th * 0.94) / cropH);
+          faceEl.style.width = 340 * s + 'px';
+          faceEl.style.height = cropH * s + 'px';
+          faceEl.style.left = tw / 2 - 170 * s + 'px';
+          faceEl.style.top = (th - cropH * s) / 2 + 'px';
+          faceEl.style.backgroundImage = 'var(--sheet-front)';
+          faceEl.style.backgroundSize = 1360 * s + 'px auto';
+          faceEl.style.backgroundPosition = -(hookX - 170) * s + 'px ' + -CROPS.front[k][0] * s + 'px';
+          faceEl.style.backgroundRepeat = 'no-repeat';
+        }
+
+        function repaintDrawerThumbs() {
+          const faces = drawerList.querySelectorAll('.cart-thumb .face');
+          faces.forEach((face) => {
+            const k = Number(face.dataset.k);
+            if (Number.isInteger(k)) paintThumb(face, k);
+          });
+        }
+
+        function updateCartSummary() {
+          const count = cart.reduce((sum, entry) => sum + entry.qty, 0);
+          const total = cart.reduce((sum, entry) => sum + entry.qty * GARMENTS[entry.k].price, 0);
+          bagBadge.textContent = String(count);
+          drawerCount.textContent = String(count);
+          drawerTotal.textContent = formatPrice(total);
+          bagBtn.setAttribute('aria-label', `Shopping bag, ${count} ${count === 1 ? 'item' : 'items'}`);
+          checkoutBtn.disabled = count === 0;
+        }
+
+        function animateNewCartRows() {
+          if (isReducedMotion()) {
+            cart.forEach((c) => {
+              c.animateIn = false;
+            });
+            return;
+          }
+          cart.forEach((entry) => {
+            if (!entry.animateIn) return;
+            const row = drawerList.querySelector(`.cart-row[data-id="${entry.id}"]`);
+            if (row) {
+              row.animate(
+                [
+                  { transform: `translateX(${30 * u}px)`, opacity: 0 },
+                  { transform: 'translateX(0px)', opacity: 1 },
+                ],
+                {
+                  duration: 600,
+                  delay: 80,
+                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  fill: 'backwards',
+                }
+              );
+            }
+            entry.animateIn = false;
+          });
+        }
+
+        function renderCart() {
+          drawerList.innerHTML = '';
+
+          if (cart.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'drawer-empty';
+            empty.textContent = 'Your cart is empty.';
+            drawerList.appendChild(empty);
+            updateCartSummary();
+            return;
+          }
+
+          for (const entry of cart) {
+            const garment = GARMENTS[entry.k];
+            const row = document.createElement('div');
+            row.className = 'cart-row';
+            row.dataset.id = String(entry.id);
+
+            const thumb = document.createElement('div');
+            thumb.className = 'cart-thumb';
+            const face = document.createElement('div');
+            face.className = 'face';
+            face.dataset.k = String(entry.k);
+            paintThumb(face, entry.k);
+            thumb.appendChild(face);
+
+            const mid = document.createElement('div');
+            const name = document.createElement('div');
+            name.className = 'cart-name';
+            name.textContent = garment.name;
+
+            const detail = document.createElement('div');
+            detail.className = 'cart-detail';
+            detail.append(
+              document.createTextNode(entry.size),
+              document.createElement('br'),
+              document.createTextNode(formatPrice(garment.price))
+            );
+
+            const controls = document.createElement('div');
+            controls.className = 'cart-controls';
+
+            const stepper = document.createElement('div');
+            stepper.className = 'stepper';
+
+            const decBtn = document.createElement('button');
+            decBtn.type = 'button';
+            decBtn.setAttribute('aria-label', `Decrease quantity of ${garment.name}`);
+            decBtn.textContent = '\u2212';
+            decBtn.disabled = entry.qty <= 1;
+            decBtn.addEventListener('click', () => {
+              if (entry.qty > 1) {
+                entry.qty -= 1;
+                renderCart();
+              }
+            });
+
+            const qtyEl = document.createElement('span');
+            qtyEl.className = 'stepper-val';
+            qtyEl.textContent = String(entry.qty);
+
+            const incBtn = document.createElement('button');
+            incBtn.type = 'button';
+            incBtn.setAttribute('aria-label', `Increase quantity of ${garment.name}`);
+            incBtn.textContent = '+';
+            incBtn.addEventListener('click', () => {
+              entry.qty += 1;
+              renderCart();
+            });
+
+            stepper.append(decBtn, qtyEl, incBtn);
+
+            const trash = document.createElement('button');
+            trash.type = 'button';
+            trash.className = 'trash-btn';
+            trash.setAttribute('aria-label', `Remove ${garment.name}`);
+            trash.innerHTML =
+              '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<path d="M3.5 5.5h13" />' +
+              '<path d="M7.5 5.5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5" />' +
+              '<path d="M5.5 5.5l.7 10.2a1.3 1.3 0 0 0 1.3 1.2h5a1.3 1.3 0 0 0 1.3-1.2l.7-10.2" />' +
+              '<line x1="8.3" y1="8.8" x2="8.6" y2="13.8" />' +
+              '<line x1="11.7" y1="8.8" x2="11.4" y2="13.8" />' +
+              '</svg>';
+            trash.addEventListener('click', () => {
+              const idx = cart.findIndex((item) => item.id === entry.id);
+              if (idx >= 0) {
+                cart.splice(idx, 1);
+                renderCart();
+              }
+            });
+
+            controls.append(stepper, trash);
+            mid.append(name, detail, controls);
+
+            const totalEl = document.createElement('div');
+            totalEl.className = 'cart-total';
+            totalEl.textContent = formatPrice(garment.price * entry.qty);
+
+            row.append(thumb, mid, totalEl);
+            drawerList.appendChild(row);
+          }
+
+          updateCartSummary();
+          if (drawerOpen) {
+            animateNewCartRows();
+          }
+        }
+
+        function openDrawer() {
+          if (drawerOpen) return;
+          closeSearch();
+          drawerOpen = true;
+          body.classList.add('drawer-open');
+          drawerEl.setAttribute('aria-hidden', 'false');
+          bagBtn.setAttribute('aria-expanded', 'true');
+          animateNewCartRows();
+        }
+
+        function closeDrawer() {
+          if (!drawerOpen) return;
+          drawerOpen = false;
+          body.classList.remove('drawer-open');
+          drawerEl.setAttribute('aria-hidden', 'true');
+          bagBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        // Inline search filtering across the rail silhouettes
+        function renderSearchResults(query) {
+          const q = query.trim().toLowerCase();
+          const matches = GARMENTS.map((g, k) => ({ g, k })).filter(({ g }) =>
+            q === '' ? true : g.name.toLowerCase().includes(q)
+          );
+          searchResults.innerHTML = '';
+          if (matches.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'search-empty';
+            empty.textContent = 'No matching silhouettes.';
+            searchResults.appendChild(empty);
+          } else {
+            for (const { g, k } of matches) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'search-opt';
+              btn.setAttribute('role', 'option');
+              const optName = document.createElement('span');
+              optName.textContent = g.name;
+              const optPrice = document.createElement('span');
+              optPrice.className = 'search-opt-price';
+              optPrice.textContent = '$690';
+              btn.append(optName, optPrice);
+              btn.addEventListener('click', () => {
+                const railIdx = ORDER.indexOf(k);
+                closeSearch();
+                searchInput.value = '';
+                if (railIdx >= 0) {
+                  target = clamp((cfg.start + railIdx * cfg.gap) * u - pageW / 2, 0, maxScroll);
+                  cur = target;
+                  updatePositions(pageW);
+                  updateProgress();
+                  openQuickView(railIdx, false);
+                }
+              });
+              searchResults.appendChild(btn);
+            }
+          }
+          searchResults.classList.add('is-open');
+        }
+
+        function closeSearch() {
+          searchResults.classList.remove('is-open');
+        }
+
+        searchPill.addEventListener('click', () => {
+          if (drawerOpen) {
+            closeDrawer();
+            setTimeout(() => {
+              searchInput.focus();
+              renderSearchResults(searchInput.value);
+            }, 180);
+            return;
+          }
+          searchInput.focus();
+        });
+
+        searchInput.addEventListener('focus', () => {
+          if (!drawerOpen) renderSearchResults(searchInput.value);
+        });
+
+        searchInput.addEventListener('input', () => {
+          renderSearchResults(searchInput.value);
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+          if (!searchWrap.contains(e.target)) {
+            closeSearch();
+          }
+        });
+
+        // Wire controls
+        tabFront.addEventListener('click', () => setQuickViewTab('front', false));
+        tabBack.addEventListener('click', () => setQuickViewTab('back', false));
+
+        for (const pill of sizePills) {
+          pill.addEventListener('click', () => setSelectedSize(pill.dataset.size));
+        }
+
+        qvAdd.addEventListener('click', handleAddToCart);
+        qvClose.addEventListener('click', closeQuickView);
+
+        qvProductLink.addEventListener('click', () => {
+          if (openIndex !== null) {
+            showNotice(`${GARMENTS[ORDER[openIndex]].name} — Italian woven edition, $690.00.`);
+          }
+        });
+
+        bagBtn.addEventListener('click', () => {
+          if (drawerOpen) closeDrawer();
+          else openDrawer();
+        });
+        drawerClose.addEventListener('click', closeDrawer);
+
+        checkoutBtn.addEventListener('click', () => {
+          const count = cart.reduce((s, c) => s + c.qty, 0);
+          const total = cart.reduce((s, c) => s + c.qty * GARMENTS[c.k].price, 0);
+          if (count > 0) {
+            showNotice(`Checkout prepared — ${count} ${count === 1 ? 'piece' : 'pieces'} · ${formatPrice(total)}.`);
+          }
+        });
+
+        shopLink.addEventListener('click', () => {
+          if (maxScroll <= 0) {
+            openQuickView(0, false);
+            return;
+          }
+          const step = cfg.gap * 3 * u;
+          target = cur >= maxScroll - 8 ? 0 : clamp(target + step, 0, maxScroll);
+        });
+
+        wordmark.addEventListener('click', (e) => {
+          e.preventDefault();
+          target = 0;
+        });
+
+        document.querySelectorAll('[data-scroll-start]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            target = 0;
+          });
+        });
+
+        document.querySelectorAll('[data-note]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            showNotice(el.dataset.note);
+          });
+        });
+
+        // Keyboard navigation
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (searchResults.classList.contains('is-open')) {
+              closeSearch();
+              searchInput.blur();
+            } else if (openIndex !== null) {
+              closeQuickView();
+            } else if (drawerOpen) {
+              closeDrawer();
+            }
+            return;
+          }
+
+          if (document.activeElement === searchInput || openIndex !== null) return;
+
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            target = clamp(target + cfg.gap * u, 0, maxScroll);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            target = clamp(target - cfg.gap * u, 0, maxScroll);
+          }
+        });
+
+        window.addEventListener('resize', computeLayout);
+
+        // Initial layout and cart setup
+        computeLayout();
+        renderCart();
+        requestAnimationFrame(tick);
+
+        const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+        Promise.race([
+          Promise.all([fontsReady, sheetReady.side, sheetReady.front]),
+          new Promise((resolve) => setTimeout(resolve, 2500)),
+        ]).then(runIntro);
+      })();
+    </script>
+  </body>
+</html>

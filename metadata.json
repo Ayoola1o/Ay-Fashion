@@ -1,0 +1,8 @@
+{
+  "name": "Ay Fashion — The Rail",
+  "description": "A luxury fashion storefront hero featuring an interactive curved brass clothing rail, physics-driven garment sway, quick-view inspection, fly-to-bag animation, and slide-over cart drawer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
